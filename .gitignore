@@ -39,3 +39,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# saídas geradas pelos testes do núcleo
+core/__tests__/golden/equivalencia_max_abs.json
+core/__tests__/golden/spiral_max_rel_diff.json
+core/__tests__/golden/voice/resultado_ts.json

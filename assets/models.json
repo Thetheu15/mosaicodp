@@ -1,0 +1,209 @@
+{
+ "versao_formato": 1,
+ "gerado_em": "2026-11-15T22:24:32",
+ "aviso": "Protótipo de pesquisa, não é dispositivo médico. Só parâmetros agregados; nenhum dado individual.",
+ "codificacao": {
+  "sexo": "1 = masculino, 0 = feminino",
+  "idade": "anos",
+  "bk1": "acertos no livreto 1 (0-10)",
+  "upsit40": "acertos nos 4 livretos (0-40)",
+  "saida": "P(PD) (classe 1 = PD)"
+ },
+ "modelos": {
+  "b1": {
+   "features": [
+    "bk1",
+    "idade",
+    "sexo"
+   ],
+   "median": [
+    7.0,
+    61.55,
+    1.0
+   ],
+   "mean": [
+    6.375,
+    60.59296875,
+    0.59375
+   ],
+   "std": [
+    2.6604745817240953,
+    9.794439458770647,
+    0.4911323014219285
+   ],
+   "coef": [
+    -1.9213276897301363,
+    -0.04420410892179504,
+    -0.32367523694718997
+   ],
+   "intercept": 1.6929709425192354,
+   "C": 1.0,
+   "val_logloss": 0.40588831214105514,
+   "youden_threshold": 0.7246263012550981,
+   "pi_train": 0.73046875,
+   "n_train": 256,
+   "n_val": 65,
+   "n_train_pd": 187,
+   "n_val_pd": 48
+  },
+  "b4": {
+   "features": [
+    "upsit40",
+    "idade",
+    "sexo"
+   ],
+   "median": [
+    26.0,
+    61.55,
+    1.0
+   ],
+   "mean": [
+    25.46484375,
+    60.59296875,
+    0.59375
+   ],
+   "std": [
+    9.087612532347864,
+    9.794439458770647,
+    0.4911323014219285
+   ],
+   "coef": [
+    -2.1318700858744895,
+    -0.07418668603606576,
+    -0.19368533964094553
+   ],
+   "intercept": 1.8343103235609,
+   "C": 1.0,
+   "val_logloss": 0.3926125880299296,
+   "youden_threshold": 0.6687524064142778,
+   "pi_train": 0.73046875,
+   "n_train": 256,
+   "n_val": 65,
+   "n_train_pd": 187,
+   "n_val_pd": 48
+  },
+  "espiral": {
+   "features": [
+    "duracao",
+    "vel_media",
+    "cv_vel",
+    "rms_radial",
+    "pot_tremor"
+   ],
+   "median": [
+    6.1575,
+    678.8850311150522,
+    0.4141340344709016,
+    17.11241444207848,
+    0.00526572247718877
+   ],
+   "mean": [
+    6.630586956521739,
+    699.43144279229,
+    0.4258633064443217,
+    18.812925646619593,
+    0.017437846972620324
+   ],
+   "std": [
+    2.6795289136264797,
+    246.3102332808369,
+    0.14191134972268735,
+    8.464587228431048,
+    0.06547772440281989
+   ],
+   "coef": [
+    -0.28892979066948704,
+    -0.5454851535174937,
+    1.8925473690389327,
+    0.6977487402426283,
+    0.30574816051202997
+   ],
+   "intercept": 0.14484769926241417,
+   "C": 1.0,
+   "val_logloss": 0.3799351659072528,
+   "youden_threshold": 0.3387366202500174,
+   "pi_train": 0.4782608695652174,
+   "n_train": 46,
+   "n_val": 12,
+   "n_train_pd": 22,
+   "n_val_pd": 6
+  }
+ },
+ "conformal": {
+  "tipo": "Mondrian (por classe), split-conformal sobre a validação do B1",
+  "alpha": 0.1,
+  "q_pd": 0.4469856959941134,
+  "q_hc": 0.9179327049133789,
+  "regra": "in_pd = (1 - p_B1) <= q_pd; in_hc = p_B1 <= q_hc; conjunto unitário decide; {PD,HC} ou vazio -> livretos 2-4 e decisão por B4 >= limiar de Youden"
+ },
+ "espiral_preproc": {
+  "max_gap_ms": 50.0,
+  "fs": 60,
+  "welch_nperseg": 256,
+  "tremor_band": [
+   4.0,
+   7.0
+  ],
+  "total_band": [
+   0.5,
+   30.0
+  ],
+  "unidade_xy": "px (Zhu 2025: Vivo X27; dpi 403,411 x 401,594)"
+ },
+ "fase1": {
+  "dispensa_olfato": false,
+  "motivo": "E8 (P7): com a correlação ancorada no PPMI (rho ~ 0,2), nenhum cenário foi viável; a Fase 1 não dispensa ninguém"
+ },
+ "proveniencia": {
+  "commit": "511de3c",
+  "tags": {
+   "b1_b4": "prereg-p3 (E4)",
+   "espiral": "prereg-p6 (E7, D10)",
+   "fase1": "prereg-p7 (E8)"
+  },
+  "divisoes": {
+   "b1_b4": "splits/app_final_livretos.json",
+   "espiral": "splits/app_final_espiral.json"
+  },
+  "auc_validada": {
+   "b1": {
+    "auc": 0.8375556655121227,
+    "ic95": [
+     0.7889151410192974,
+     0.882936665017318
+    ],
+    "auc_hc_vs_hy1": 0.8059246954595792,
+    "ic95_hc_vs_hy1": [
+     0.7382094407530455,
+     0.870719130675526
+    ],
+    "fonte": "runs/p3_e4/metricas_auc.csv (b1_rl, 5x3 OOF)"
+   },
+   "b4": {
+    "auc": 0.8627412172191984,
+    "ic95": [
+     0.8200841167738744,
+     0.9016959426026719
+    ],
+    "auc_hc_vs_hy1": 0.848421926910299,
+    "ic95_hc_vs_hy1": [
+     0.7891472868217054,
+     0.9050456810631229
+    ],
+    "fonte": "runs/p3_e4/metricas_auc.csv (b4_rl, 5x3 OOF)"
+   },
+   "espiral": {
+    "auc": 0.925,
+    "ic95": [
+     0.85,
+     0.9773809523809524
+    ],
+    "fonte": "runs/p6_espiral/metricas.csv (rl, 5x3 OOF)"
+   }
+  },
+  "amostras": {
+   "b1_b4": "PPMI, amostra P3: 321 (235 PD, 84 em H&Y 1; 86 HC)",
+   "espiral": "Zhu et al. 2025 (PLOS ONE): 58 (28 PD, 30 HC), mão direita, pacientes em ON"
+  }
+ }
+}
