@@ -1,6 +1,6 @@
 {
  "versao_formato": 1,
- "gerado_em": "2026-11-15T22:24:32",
+ "gerado_em": "2026-11-15T22:30:44",
  "aviso": "Protótipo de pesquisa, não é dispositivo médico. Só parâmetros agregados; nenhum dado individual.",
  "codificacao": {
   "sexo": "1 = masculino, 0 = feminino",
@@ -155,7 +155,7 @@
   "motivo": "E8 (P7): com a correlação ancorada no PPMI (rho ~ 0,2), nenhum cenário foi viável; a Fase 1 não dispensa ninguém"
  },
  "proveniencia": {
-  "commit": "511de3c",
+  "commit": "2b4aa90",
   "tags": {
    "b1_b4": "prereg-p3 (E4)",
    "espiral": "prereg-p6 (E7, D10)",
