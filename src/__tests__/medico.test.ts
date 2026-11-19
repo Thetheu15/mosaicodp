@@ -1,0 +1,124 @@
+/** Doctor mode: the summary recomputed from the QR must agree with the agent flow and with the core models. */
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { cascadeStep1, parseModels, predictB1, predictB4, priorCorrection } from '../../core';
+import {
+  decisaoExclusoes, decisaoLivreto1, decisaoLivretos234, lerQr, montarQr, novaVisita, type Decisao, type Visita,
+} from '../flow';
+import { formatarTempo, resumir, riscoNatural } from '../medico';
+import { PREVALENCIAS, PREVALENCIA_PADRAO } from '../protocol';
+
+const m = parseModels(JSON.parse(readFileSync(join(__dirname, '../../assets/models.json'), 'utf8')));
+const MC = String(m.proveniencia.commit);
+
+function visita(over: Partial<Visita>): Visita {
+  return {
+    ...novaVisita('X1', Date.UTC(2026, 10, 19, 12), 'id'), maior60: true, queixas: ['tremor', 'olfato'],
+    consentimento: true, idade: 68, sexo: 1, mao: 'D', tempos: { elegibilidade: 30_000, livreto1: 125_400 }, ...over,
+  };
+}
+
+/** Run the agent decision exactly as VisitaScreen does, then pass through the QR. */
+function viaQr(over: Partial<Visita>) {
+  let v = visita(over);
+  let d: Decisao | null = decisaoExclusoes(v.exclusoes);
+  if (d === null) {
+    d = decisaoLivreto1(m, v);
+    if (d === null) d = decisaoLivretos234(m, v);
+  }
+  v = { ...v, decisao: d };
+  return { v, q: lerQr(montarQr(v, MC)) };
+}
+
+describe('resumo do modo médico', () => {
+  test('livreto 1 decide sozinho: B1, sem livretos 2-4, coerente', () => {
+    const lo = viaQr({ bk1: 2, exclusoes: [] });
+    const r = resumir(m, lo.q);
+    expect(r.modelo).toBe('b1');
+    expect(r.p).toBeCloseTo(predictB1(m, 2, 68, 1), 15);
+    expect(r.recomendacao).toBe('encaminhar');
+    expect(r.coerente).toBe(true);
+    expect(r.mesmoModelo).toBe(true);
+    expect(r.alertas).toEqual([]);
+    expect(r.livretos).toBe('livreto 1');
+    expect(r.modulos.map((x) => x.selo)).toEqual(['completo', 'nao_coletado', 'nao_coletado']);
+  });
+
+  test('zona de dúvida: B4 com UPSIT-40 somado', () => {
+    const bk1 = [...Array(11).keys()].find((b) => cascadeStep1(m, b, 68, 1).needsBooklets2to4)!;
+    const { q } = viaQr({ bk1, bk234: [6, 7, 8], exclusoes: [] });
+    const r = resumir(m, q);
+    expect(r.modelo).toBe('b4');
+    expect(r.upsit40).toBe(bk1 + 21);
+    expect(r.p).toBeCloseTo(predictB4(m, bk1 + 21, 68, 1), 15);
+    expect(r.livretos).toBe('livretos 1–4');
+    expect(r.coerente).toBe(true);
+  });
+
+  test('exclusão permanente: encaminhar sem teste e sem risco', () => {
+    const { q } = viaQr({ exclusoes: ['cirurgia'] });
+    const r = resumir(m, q);
+    expect(r.recomendacao).toBe('encaminhar');
+    expect(r.p).toBeNull();
+    expect(r.modulos[0].selo).toBe('nao_realizado');
+    expect(r.livretos).toBe('nenhum');
+    expect(r.coerente).toBe(true);
+  });
+
+  test('recomendação recalculada = saída do agente em toda a grade (livreto 1 0-10 x idade 60-95 x sexo)', () => {
+    let n = 0;
+    for (let bk1 = 0; bk1 <= 10; bk1++) for (let idade = 60; idade <= 95; idade += 5) for (const sexo of [0, 1] as const) {
+      const { v, q } = viaQr({ bk1, idade, sexo, bk234: [5, 5, 5], exclusoes: [] });
+      const r = resumir(m, q);
+      expect(r.recomendacao === 'encaminhar' ? 'encaminhar' : 'reavaliar').toBe(v.decisao);
+      expect(r.coerente).toBe(true);
+      n++;
+    }
+    expect(n).toBe(11 * 8 * 2);
+  });
+
+  test('alertas: QR adulterado, outro modelo, cascata incompleta, QR sem teste', () => {
+    const { q } = viaQr({ bk1: 2, exclusoes: [] });
+    expect(resumir(m, { ...q, r: 'R' }).coerente).toBe(false);
+    expect(resumir(m, { ...q, r: 'R' }).alertas.join()).toMatch(/difere/);
+    expect(resumir(m, { ...q, mc: 'abc1234' }).mesmoModelo).toBe(false);
+    const bk1 = [...Array(11).keys()].find((b) => cascadeStep1(m, b, 68, 1).needsBooklets2to4)!;
+    const inc = resumir(m, { ...q, b1: bk1, b234: null });
+    expect(inc.recomendacao).toBeNull();
+    expect(inc.modulos[0].selo).toBe('parcial');
+    expect(resumir(m, { ...q, b1: null, x: [] }).recomendacao).toBeNull();
+  });
+
+  test('tempos em ordem de tarefa e total', () => {
+    const { q } = viaQr({ bk1: 2, exclusoes: [] });
+    const r = resumir(m, q);
+    expect(r.tempos.map((t) => t.tarefa)).toEqual(['elegibilidade', 'livreto1']);
+    expect(r.tempoTotalSeg).toBe(30 + 125);
+    expect(formatarTempo(155)).toBe('2 min 35 s');
+  });
+
+  test('queixas e exclusões em texto', () => {
+    const { q } = viaQr({ exclusoes: ['cirurgia'] });
+    const r = resumir(m, q);
+    expect(r.queixas).toHaveLength(2);
+    expect(r.exclusoes[0]).toMatch(/Cirurgia/);
+  });
+});
+
+describe('risco em frequências naturais', () => {
+  test('igual à correção de prior do núcleo e monótono na prevalência', () => {
+    expect(PREVALENCIAS).toContain(PREVALENCIA_PADRAO);
+    const p = 0.6;
+    const pi = m.modelos.b1.pi_train;
+    const xs = PREVALENCIAS.map((prev) => riscoNatural(p, pi, prev));
+    xs.forEach((x, k) => {
+      expect(x.p).toBe(priorCorrection(p, pi, PREVALENCIAS[k]));
+      expect(x.count).toBe(Math.round(1000 * x.p));
+      expect(x.outOf).toBe(1000);
+    });
+    for (let k = 1; k < xs.length; k++) expect(xs[k].p).toBeGreaterThan(xs[k - 1].p);
+  });
+  test('prevalência igual à do treino não muda P(PD)', () => {
+    expect(riscoNatural(0.3, 0.73, 0.73).p).toBeCloseTo(0.3, 12);
+  });
+});

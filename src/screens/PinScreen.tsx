@@ -5,7 +5,7 @@ import { pinValido } from '../flow';
 import { gravarPin, lerPin } from '../storage';
 import { Botao, Caixa, cores, s, Tela, Texto } from '../ui';
 
-export function PinScreen({ onOk }: { onOk: () => void }) {
+export function PinScreen({ onOk, onVoltar }: { onOk: () => void; onVoltar: () => void }) {
   const [salvo, setSalvo] = useState<string | null | undefined>(undefined);
   const [pin, setPin] = useState('');
   const [primeiro, setPrimeiro] = useState<string | null>(null);
@@ -51,7 +51,9 @@ export function PinScreen({ onOk }: { onOk: () => void }) {
   };
 
   return (
-    <Tela titulo="Triagem PD — agente" rodape={<Botao texto={criando && primeiro === null ? 'Continuar' : 'Entrar'} onPress={confirmar} />}>
+    <Tela titulo="Triagem PD — agente" rodape={<>
+      <Botao texto={criando && primeiro === null ? 'Continuar' : 'Entrar'} onPress={confirmar} />
+      <Botao texto="Voltar" tipo="secundario" onPress={onVoltar} /></>}>
       <Texto>
         {criando ? (primeiro === null ? 'Primeiro uso: crie um PIN de 4 a 8 números.' : 'Digite o PIN de novo para confirmar.')
           : 'Digite o PIN para abrir as visitas.'}

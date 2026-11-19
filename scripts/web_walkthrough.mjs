@@ -53,6 +53,8 @@ async function digitar(label, txt) {
   await sleep(200);
 }
 
+await shot('inicio');
+await click('Modo agente');
 await shot('pin_criar');
 await digitar('PIN', '1234'); await click('Continuar');
 await digitar('PIN', '1234'); await click('Entrar');

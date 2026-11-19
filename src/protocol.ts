@@ -46,3 +46,10 @@ export const CONSENTIMENTO = [
 ];
 
 export const AVISO = 'Protótipo de pesquisa — não é dispositivo médico';
+
+/**
+ * Doctor mode: assumed prevalence of PD among the screened people (>= 60 years with >= 1 complaint), used only to
+ * convert P(PD) into natural frequencies. PROVISIONAL (not in the preregistration); the doctor picks one.
+ */
+export const PREVALENCIAS: ReadonlyArray<number> = [0.01, 0.02, 0.05, 0.2];
+export const PREVALENCIA_PADRAO = 0.02;
