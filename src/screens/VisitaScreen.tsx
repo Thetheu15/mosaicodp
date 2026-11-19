@@ -14,8 +14,11 @@ import {
 import { CONSENTIMENTO, EXCLUSOES, IDADE_MINIMA, QUEIXAS } from '../protocol';
 import { apagarVisita, salvarVisita } from '../storage';
 import { Botao, Caixa, cores, Opcao, Placar, s, Tela, Texto } from '../ui';
+import { EspiralScreen } from './EspiralScreen';
 
-const MEDIDAS: ReadonlyArray<Etapa> = ['elegibilidade', 'consentimento', 'dados', 'exclusoes', 'livreto1', 'livretos234'];
+const MEDIDAS: ReadonlyArray<Etapa> = [
+  'elegibilidade', 'consentimento', 'dados', 'espiral_d', 'espiral_e', 'exclusoes', 'livreto1', 'livretos234',
+];
 
 export function VisitaScreen({ inicial, modelos, onFechar }: { inicial: Visita; modelos: Models; onFechar: () => void }) {
   const [v, setV] = useState<Visita>(() => retomar(inicial));
@@ -96,7 +99,7 @@ export function VisitaScreen({ inicial, modelos, onFechar }: { inicial: Visita; 
       const ok = v.idade !== undefined && idadeValida(v.idade) && v.sexo !== undefined && v.mao !== undefined;
       return (
         <Tela titulo="Idade, sexo e mão" cronometro={cron} rodape={<>
-          <Botao texto="Continuar" desativado={!ok} onPress={() => ir('exclusoes')} />{pausa}</>}>
+          <Botao texto="Continuar" desativado={!ok} onPress={() => ir('espiral_d')} />{pausa}</>}>
           <Texto>Idade (anos)</Texto>
           <TextInput style={s.input} keyboardType="number-pad" accessibilityLabel="idade em anos"
             value={v.idade === undefined ? '' : String(v.idade)}
@@ -115,6 +118,15 @@ export function VisitaScreen({ inicial, modelos, onFechar }: { inicial: Visita; 
             <Opcao texto="As duas" marcado={v.mao === 'A'} onPress={() => setV({ ...v, mao: 'A' })} />
           </Linha>
         </Tela>
+      );
+    }
+
+    case 'espiral_d':
+    case 'espiral_e': {
+      const mao = v.etapa === 'espiral_d' ? 'D' : 'E';
+      return (
+        <EspiralScreen key={mao} mao={mao} modelos={modelos} cronometro={cron} pausa={pausa}
+          onPronto={(r) => ir(mao === 'D' ? 'espiral_e' : 'exclusoes', { espiral: { ...v.espiral, [mao]: r } })} />
       );
     }
 

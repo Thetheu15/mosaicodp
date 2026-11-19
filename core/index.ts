@@ -6,3 +6,4 @@ export * from './conformal';
 export * from './prior';
 export * from './spiral';
 export * from './voice';
+export * from './spiralCapture';

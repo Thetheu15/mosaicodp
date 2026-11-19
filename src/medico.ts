@@ -3,7 +3,10 @@
  * The probabilities are recomputed here from the raw scores in the QR; the recommendation comes ONLY from the
  * olfactory cascade (Phase 1 dispenses nobody, E8). Nothing is stored.
  */
-import { cascadeStep1, cascadeStep2, naturalFrequency, priorCorrection, type ConformalSet, type Models } from '../core';
+import {
+  cascadeStep1, cascadeStep2, deQr, naturalFrequency, predictSpiral, priorCorrection, type ConformalSet, type EspiralRegistro,
+  type Models, type SpiralFeatures,
+} from '../core';
 import { decisaoExclusoes, type QrPayload } from './flow';
 import { EXCLUSOES, QUEIXAS } from './protocol';
 
@@ -34,6 +37,8 @@ export const TAREFA_TEXTO: Record<string, string> = {
   elegibilidade: 'Elegibilidade',
   consentimento: 'Consentimento',
   dados: 'Idade, sexo e mão',
+  espiral_d: 'Espiral, mão direita',
+  espiral_e: 'Espiral, mão esquerda',
   exclusoes: 'Exclusões do teste de cheiro',
   livreto1: 'Livreto 1',
   livretos234: 'Livretos 2–4',
@@ -61,6 +66,8 @@ export interface Resumo {
   tempoTotalSeg: number;
   queixas: string[];
   exclusoes: string[];
+  /** Phase 1 spiral: exploratory P(PD) of the right hand (Zhu model, right hand only); never in the recommendation. */
+  espiral: { pD: number | null; piTrain: number; avisos: string[] } | null;
 }
 
 const pct = (x: number) => `${(100 * x).toFixed(0)}%`;
@@ -127,9 +134,10 @@ export function resumir(m: Models, q: QrPayload): Resumo {
   if (!mesmoModelo) alertas.push(`QR gerado com outros modelos (${q.mc || '?'}); este app usa ${String(m.proveniencia.commit)}.`);
 
   const fase1 = m.fase1.dispensa_olfato ? '' : ' Exploratório: a Fase 1 não dispensa ninguém do olfato (E8).';
+  const { modulo: espiralMod, espiral } = moduloEspiral(m, q, fase1);
   const modulos: Modulo[] = [
     olfato,
-    { id: 'espiral', nome: 'Espiral (Fase 1)', selo: 'nao_coletado', detalhe: `Não coletada nesta versão do app.${fase1}` },
+    espiralMod,
     { id: 'voz', nome: 'Voz (Fase 1)', selo: 'nao_coletado', detalhe: `Não coletada nesta versão; sem escore no app.${fase1}` },
   ];
 
@@ -144,6 +152,39 @@ export function resumir(m: Models, q: QrPayload): Resumo {
     tempos, tempoTotalSeg: tempos.reduce((a, t) => a + t.seg, 0),
     queixas: q.q.map((id) => QUEIXAS.find((x) => x.id === id)?.texto ?? id),
     exclusoes: q.x.map((id) => EXCLUSOES.find((x) => x.id === id)?.texto ?? id),
+    espiral,
+  };
+}
+
+const fmt = (x: number, d: number) => x.toFixed(d).replace('.', ',');
+
+function descreverMao(r: EspiralRegistro): string {
+  return `${fmt(r.duracao, 1)} s, velocidade ${fmt(r.vel_media, 0)} px/s (CV ${fmt(r.cv_vel, 2)}), desvio radial `
+    + `${fmt(r.rms_radial, 1)} px, tremor 4–7 Hz ${fmt(100 * r.pot_tremor, 1)}%, ${r.levantamentos} levantamento(s)`
+    + (r.escala < 0.999 ? `, espiral em ${fmt(100 * r.escala, 0)}% do tamanho` : '');
+}
+
+function moduloEspiral(m: Models, q: QrPayload, fase1: string): { modulo: Modulo; espiral: Resumo['espiral'] } {
+  const base = { id: 'espiral' as const, nome: 'Espiral (Fase 1)' };
+  if (q.e === undefined) {
+    return { modulo: { ...base, selo: 'nao_coletado', detalhe: `Não coletada nesta visita.${fase1}` }, espiral: null };
+  }
+  const d = q.e.D === null ? null : deQr(q.e.D);
+  const e = q.e.E === null ? null : deQr(q.e.E);
+  const linhas = [
+    `Mão direita: ${d ? descreverMao(d) : 'não foi possível'}.`,
+    `Mão esquerda: ${e ? descreverMao(e) + ' (sem escore: o modelo foi treinado só com a mão direita)' : 'não foi possível'}.`,
+  ];
+  const avisos = [
+    'Exploratório: não entra na recomendação (E8). Modelo de Zhu et al. 2025 (58 pessoas, PD em ON, H&Y 1–2,5).',
+  ];
+  if (q.h === 'E') avisos.push('A pessoa escreve com a mão esquerda; no estudo, todos desenharam com a mão direita dominante.');
+  if (d && d.escala < 0.999) avisos.push('Tela menor que a do estudo: variáveis em unidades relativas ao modelo da espiral.');
+  const pD = d ? predictSpiral(m, d as unknown as SpiralFeatures) : null;
+  const selo: Selo = d && e ? 'completo' : d || e ? 'parcial' : 'nao_realizado';
+  return {
+    modulo: { ...base, selo, detalhe: linhas.join(' ') + fase1 },
+    espiral: { pD, piTrain: m.modelos.espiral.pi_train, avisos },
   };
 }
 

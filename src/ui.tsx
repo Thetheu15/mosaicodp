@@ -17,8 +17,8 @@ export const cores = {
   ok: '#16794A',
 };
 
-export function Tela({ titulo, children, rodape, cronometro }: {
-  titulo: string; children: ReactNode; rodape?: ReactNode; cronometro?: number;
+export function Tela({ titulo, children, rodape, cronometro, semRolagem }: {
+  titulo: string; children: ReactNode; rodape?: ReactNode; cronometro?: number; semRolagem?: boolean;
 }) {
   return (
     <View style={s.tela}>
@@ -26,7 +26,8 @@ export function Tela({ titulo, children, rodape, cronometro }: {
         <Text style={s.titulo} accessibilityRole="header">{titulo}</Text>
         {cronometro !== undefined && <Cronometro inicio={cronometro} />}
       </View>
-      <ScrollView contentContainerStyle={s.corpo} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+      {semRolagem ? <View style={{ flex: 1 }}>{children}</View>
+        : <ScrollView contentContainerStyle={s.corpo} keyboardShouldPersistTaps="handled">{children}</ScrollView>}
       {rodape && <View style={s.rodape}>{rodape}</View>}
       <Text style={s.aviso}>{AVISO}</Text>
     </View>

@@ -1,7 +1,9 @@
 /** Doctor mode: the summary recomputed from the QR must agree with the agent flow and with the core models. */
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { cascadeStep1, parseModels, predictB1, predictB4, priorCorrection } from '../../core';
+import {
+  cascadeStep1, parseModels, predictB1, predictB4, predictSpiral, priorCorrection, type SpiralFeatures,
+} from '../../core';
 import {
   decisaoExclusoes, decisaoLivreto1, decisaoLivretos234, lerQr, montarQr, novaVisita, type Decisao, type Visita,
 } from '../flow';
@@ -120,5 +122,45 @@ describe('risco em frequências naturais', () => {
   });
   test('prevalência igual à do treino não muda P(PD)', () => {
     expect(riscoNatural(0.3, 0.73, 0.73).p).toBeCloseTo(0.3, 12);
+  });
+});
+
+describe('espiral no QR e no modo médico', () => {
+  const reg = (vel: number) => ({ duracao: 8.5, vel_media: vel, cv_vel: 0.41, rms_radial: 17.2, pot_tremor: 0.012,
+    levantamentos: 0, escala: 1 });
+
+  test('visita sem espiral: QR sem o campo e módulo "não coletado"', () => {
+    const { q } = viaQr({ bk1: 2, exclusoes: [] });
+    expect(q.e).toBeUndefined();
+    const r = resumir(m, q);
+    expect(r.modulos[1].selo).toBe('nao_coletado');
+    expect(r.espiral).toBeNull();
+  });
+
+  test('duas mãos: completo, P(PD) só da direita, igual ao núcleo; QR curto', () => {
+    const { v, q } = viaQr({ bk1: 2, exclusoes: [], espiral: { D: reg(680), E: reg(600) } });
+    expect(montarQr(v, MC).length).toBeLessThan(600);
+    const r = resumir(m, q);
+    expect(r.modulos[1].selo).toBe('completo');
+    expect(r.espiral!.pD).toBeCloseTo(predictSpiral(m, reg(680) as unknown as SpiralFeatures), 12);
+    expect(r.modulos[1].detalhe).toMatch(/só com a mão direita/);
+    // the spiral never changes the olfactory recommendation
+    expect(r.recomendacao).toBe(resumir(m, { ...q, e: undefined }).recomendacao);
+  });
+
+  test('uma mão, nenhuma mão, canhoto', () => {
+    const um = resumir(m, viaQr({ bk1: 2, exclusoes: [], espiral: { D: null, E: reg(600) } }).q);
+    expect(um.modulos[1].selo).toBe('parcial');
+    expect(um.espiral!.pD).toBeNull();
+    const nenhum = resumir(m, viaQr({ bk1: 2, exclusoes: [], espiral: { D: null, E: null } }).q);
+    expect(nenhum.modulos[1].selo).toBe('nao_realizado');
+    const canhoto = resumir(m, viaQr({ bk1: 2, exclusoes: [], mao: 'E', espiral: { D: reg(680), E: reg(600) } }).q);
+    expect(canhoto.espiral!.avisos.join()).toMatch(/mão esquerda/);
+  });
+
+  test('QR com espiral adulterada é rejeitado', () => {
+    const { v } = viaQr({ bk1: 2, exclusoes: [], espiral: { D: reg(680), E: null } });
+    const txt = montarQr(v, MC).replace(/"e":\{"D":\[[^\]]*\]/, '"e":{"D":[1,2]');
+    expect(() => lerQr(txt)).toThrow(/espiral/);
   });
 });

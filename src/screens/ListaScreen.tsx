@@ -6,7 +6,8 @@ import { listarVisitas } from '../storage';
 import { Botao, Caixa, cores, s, Tela, Texto } from '../ui';
 
 const ETAPA_TEXTO: Record<Visita['etapa'], string> = {
-  elegibilidade: 'elegibilidade', consentimento: 'consentimento', dados: 'dados', exclusoes: 'exclusões',
+  elegibilidade: 'elegibilidade', consentimento: 'consentimento', dados: 'dados', espiral_d: 'espiral (mão direita)',
+  espiral_e: 'espiral (mão esquerda)', exclusoes: 'exclusões',
   livreto1: 'livreto 1', livretos234: 'livretos 2–4', resultado: 'resultado', nao_elegivel: 'não elegível',
 };
 

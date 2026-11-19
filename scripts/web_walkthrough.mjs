@@ -53,6 +53,27 @@ async function digitar(label, txt) {
   await sleep(200);
 }
 
+// Trace the grey template of the spiral screen with the mouse (~60 Hz), with a small wobble (tremor-like).
+async function desenharEspiral(mao, wobble = 1.5) {
+  const pts = await evalJs(`(() => {
+    const area = document.querySelector('[aria-label="área de desenho da ${mao}"]');
+    const pl = [...area.querySelectorAll('polyline')].find(p => p.getAttribute('stroke') === '#B8BEC6');
+    const b = area.getBoundingClientRect();
+    return pl.getAttribute('points').trim().split(' ').map(s => s.split(',').map(Number)).map(([x, y]) => [x + b.x, y + b.y]);
+  })()`);
+  const step = 2;
+  for (let i = 0; i < pts.length; i += step) {
+    const w = wobble * Math.sin(i / 3);
+    const [x, y] = [pts[i][0] + w, pts[i][1] - w];
+    const type = i === 0 ? 'mousePressed' : 'mouseMoved';
+    await cmd('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: 1, clickCount: 1 });
+    await sleep(16);
+  }
+  const last = pts[pts.length - 1];
+  await cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', x: last[0], y: last[1], button: 'left', clickCount: 1 });
+  await sleep(300);
+}
+
 await shot('inicio');
 await click('Modo agente');
 await shot('pin_criar');
@@ -69,6 +90,13 @@ await click('A pessoa concorda');
 await digitar('idade em anos', '67'); await click('Masculino'); await click('Direita');
 await shot('dados');
 await click('Continuar');
+await shot('espiral_direita_vazia');
+await desenharEspiral('mão direita');
+await shot('espiral_direita_desenhada');
+await click('Concluir');
+await desenharEspiral('mão esquerda', 4);
+await shot('espiral_esquerda_desenhada');
+await click('Concluir');
 await shot('exclusoes');
 await click('Nenhuma: começar o teste');
 await click('7 acertos'); await click('Conferir');
@@ -81,12 +109,14 @@ await click('8 acertos'); await click('Conferir'); await click('Confirmar');
 await shot('resultado_qr');
 await click('Voltar à lista (manter)');
 await shot('lista_com_visita');
+writeFileSync(`${OUT}/visita1.json`, await evalJs(`localStorage.getItem('triagempd_visitas')`) ?? 'null');
 // second visit: transient exclusion -> Remarcar
 await digitar('código da visita', 'AV3-120');
 await click('Começar visita');
 await click('Sim'); await click('Perdeu o olfato (sente menos cheiros)'); await click('Continuar');
 await click('A pessoa concorda');
 await digitar('idade em anos', '72'); await click('Feminino'); await click('Direita'); await click('Continuar');
+await click('Não foi possível nesta mão'); await click('Não foi possível nesta mão');
 await click('Gripe, resfriado ou nariz entupido agora'); await click('Continuar');
 await shot('remarcar');
 await click('Voltar à lista');

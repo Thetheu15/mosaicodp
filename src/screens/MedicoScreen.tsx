@@ -117,6 +117,13 @@ function ResumoTela({ resumo: r, idade, sexo, data, onOutro, onVoltar, onSobre }
             <SeloTag selo={m.selo} />
           </View>
           <Texto suave>{m.detalhe}</Texto>
+          {m.id === 'espiral' && r.espiral && <>
+            {r.espiral.pD !== null && (
+              <Texto>Escore exploratório (mão direita): em 1000 pessoas como esta, cerca de{' '}
+                {riscoNatural(r.espiral.pD, r.espiral.piTrain, prev).count} teriam Parkinson (prevalência {Math.round(prev * 100)}%).</Texto>
+            )}
+            {r.espiral.avisos.map((a) => <Texto key={a} suave>⚠ {a}</Texto>)}
+          </>}
         </Caixa>
       ))}
 

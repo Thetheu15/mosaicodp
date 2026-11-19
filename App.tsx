@@ -5,6 +5,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { parseModels } from './core';
 import modelsRaw from './assets/models.json';
@@ -45,6 +46,7 @@ export default function App() {
   }, []);
 
   return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>
     <SafeAreaView style={st.raiz}>
       <StatusBar style="dark" />
@@ -68,6 +70,7 @@ export default function App() {
       {rota.nome === 'sobre' && <SobreScreen modelos={modelos} onVoltar={() => setRota({ nome: rota.volta })} />}
     </SafeAreaView>
     </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 

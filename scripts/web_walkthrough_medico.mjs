@@ -55,6 +55,7 @@ async function digitar(label, txt) {
 
 
 const CASOS = {
+ "com_espiral": "TPD1:{\"v\":1,\"mc\":\"2b4aa90\",\"d\":\"2026-11-19\",\"i\":68,\"s\":1,\"h\":\"D\",\"q\":[\"tremor\",\"olfato\"],\"x\":[],\"b1\":3,\"b234\":null,\"r\":\"E\",\"t\":{\"elegibilidade\":40,\"consentimento\":55,\"dados\":30,\"espiral_d\":48,\"espiral_e\":52,\"exclusoes\":25,\"livreto1\":190},\"e\":{\"D\":[9.12,655.0,0.402,15.8,0.0081,0,1],\"E\":[11.4,540.0,0.515,24.3,0.031,1,1]}}",
  "livreto1_encaminhar": "TPD1:{\"v\":1,\"mc\":\"2b4aa90\",\"d\":\"2026-11-19\",\"i\":68,\"s\":1,\"h\":\"D\",\"q\":[\"tremor\",\"olfato\"],\"x\":[],\"b1\":3,\"b234\":null,\"r\":\"E\",\"t\":{\"elegibilidade\":40,\"consentimento\":55,\"dados\":30,\"exclusoes\":25,\"livreto1\":190}}",
  "livretos234_reavaliar": "TPD1:{\"v\":1,\"mc\":\"2b4aa90\",\"d\":\"2026-11-19\",\"i\":68,\"s\":1,\"h\":\"D\",\"q\":[\"lentidao\"],\"x\":[],\"b1\":7,\"b234\":[7,8,8],\"r\":\"R\",\"t\":{\"elegibilidade\":35,\"consentimento\":50,\"dados\":28,\"exclusoes\":20,\"livreto1\":180,\"livretos234\":510}}",
  "exclusao_permanente": "TPD1:{\"v\":1,\"mc\":\"2b4aa90\",\"d\":\"2026-11-19\",\"i\":74,\"s\":0,\"h\":\"E\",\"q\":[\"sono\"],\"x\":[\"cirurgia\"],\"b1\":null,\"b234\":null,\"r\":\"E\",\"t\":{\"elegibilidade\":30,\"consentimento\":45,\"dados\":25,\"exclusoes\":20}}",
@@ -79,6 +80,10 @@ for (const [nome, txt] of Object.entries(CASOS)) {
   await digitar('texto do QR', txt);
   await click('Ler texto');
   await shot(nome);
+  if (nome === 'com_espiral') {
+    await evalJs(`(() => { const e=[...document.querySelectorAll('div')].find(d=>d.scrollHeight>d.clientHeight+20 && getComputedStyle(d).overflowY!=='visible'); const t=[...document.querySelectorAll('div')].find(d=>d.innerText && d.innerText.startsWith('Espiral (Fase 1)')); if (t) t.scrollIntoView({block:'start'}); })()`);
+    await shot(nome + '_modulo');
+  }
   if (nome === 'livreto1_encaminhar') {
     await click('prevalência 20%');
     await shot(nome + '_prev20');

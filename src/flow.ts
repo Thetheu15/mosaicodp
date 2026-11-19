@@ -2,11 +2,11 @@
  * Agent-mode visit: data, step order, decision and the anonymous QR payload. Pure TypeScript (testable in Jest).
  * The agent only ever sees one of three outputs: Encaminhar / Reavaliar em 12 meses / Remarcar.
  */
-import { cascadeStep1, cascadeStep2, type Models } from '../core';
+import { cascadeStep1, cascadeStep2, deQr, paraQr, type EspiralQr, type EspiralRegistro, type Models } from '../core';
 import { EXCLUSOES, IDADE_MINIMA } from './protocol';
 
 export type Etapa =
-  | 'elegibilidade' | 'consentimento' | 'dados' | 'exclusoes' | 'livreto1' | 'livretos234' | 'resultado'
+  | 'elegibilidade' | 'consentimento' | 'dados' | 'espiral_d' | 'espiral_e' | 'exclusoes' | 'livreto1' | 'livretos234' | 'resultado'
   | 'nao_elegivel';
 
 export type Decisao = 'encaminhar' | 'reavaliar' | 'remarcar';
@@ -28,6 +28,8 @@ export interface Visita {
   idade?: number;
   sexo?: 0 | 1; // 1 = masculino, 0 = feminino (models.json)
   mao?: 'D' | 'E' | 'A'; // dominant hand: direita / esquerda / ambidestra (not used by the smell models)
+  /** Phase 1 spiral per hand (D = right, E = left); null = could not be done. Exploratory: never changes the decision (E8). */
+  espiral?: { D?: EspiralRegistro | null; E?: EspiralRegistro | null };
   exclusoes: string[];
   bk1?: number;
   bk234?: [number, number, number];
@@ -101,6 +103,7 @@ export interface QrPayload {
   b234: [number, number, number] | null;
   r: 'E' | 'R'; // Encaminhar / Reavaliar (Remarcar never produces a QR)
   t: Record<string, number>; // seconds per task
+  e?: { D: EspiralQr | null; E: EspiralQr | null }; // Phase 1 spiral features per hand (absent = not collected)
 }
 
 export function montarQr(v: Visita, modelCommit: string): string {
@@ -119,6 +122,10 @@ export function montarQr(v: Visita, modelCommit: string): string {
     r: v.decisao === 'encaminhar' ? 'E' : 'R',
     t: Object.fromEntries(Object.entries(v.tempos).map(([k, ms]) => [k, Math.round(ms / 1000)])),
   };
+  if (v.espiral) {
+    const h = (r: EspiralRegistro | null | undefined) => (r ? paraQr(r) : null);
+    p.e = { D: h(v.espiral.D), E: h(v.espiral.E) };
+  }
   return QR_PREFIXO + JSON.stringify(p);
 }
 
@@ -129,6 +136,10 @@ export function lerQr(texto: string): QrPayload {
   if (!idadeValida(p.i) || (p.s !== 0 && p.s !== 1)) throw new Error('QR com dados inválidos');
   if (p.b1 !== null && !livretoValido(p.b1)) throw new Error('QR com livreto 1 inválido');
   if (p.b234 !== null && (p.b234.length !== 3 || !p.b234.every(livretoValido))) throw new Error('QR com livretos inválidos');
+  if (p.e !== undefined) {
+    if (typeof p.e !== 'object' || p.e === null) throw new Error('QR com espiral inválida');
+    for (const k of ['D', 'E'] as const) if (p.e[k] !== null) deQr(p.e[k]);
+  }
   return p;
 }
 
