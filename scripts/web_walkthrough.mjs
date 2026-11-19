@@ -2,6 +2,8 @@
 // screenshots. Usage:
 //   npx expo export --platform web --output-dir <dir>; python3 -m http.server 8765 --bind 127.0.0.1 -d <dir> &
 //   google-chrome --headless=new --remote-debugging-port=9333 --user-data-dir=<tmp> about:blank &
+//   (copy a long synthetic vowel to <dir>/vogal.wav: getUserMedia is replaced by a Web Audio stream that plays it,
+//    because headless Chrome in WSL has no audio service)
 //   node scripts/web_walkthrough.mjs <out_dir>
 import { writeFileSync, mkdirSync } from 'fs';
 
@@ -22,6 +24,15 @@ ws.addEventListener('message', (e) => {
 const cmd = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 await cmd('Runtime.enable');
+await cmd('Page.enable');
+await cmd('Page.addScriptToEvaluateOnNewDocument', { source: `
+  navigator.mediaDevices.getUserMedia = async () => {
+    const ctx = new AudioContext({ sampleRate: 44100 });
+    const buf = await ctx.decodeAudioData(await (await fetch('/vogal.wav')).arrayBuffer());
+    const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const dst = ctx.createMediaStreamDestination(); src.connect(dst); src.start();
+    return dst.stream;
+  };` });
 await cmd('Emulation.setDeviceMetricsOverride', { width: 412, height: 915, deviceScaleFactor: 2, mobile: true });
 await cmd('Page.navigate', { url: 'http://127.0.0.1:8765/' });
 await sleep(1500);
@@ -97,6 +108,16 @@ await click('Concluir');
 await desenharEspiral('mão esquerda', 4);
 await shot('espiral_esquerda_desenhada');
 await click('Concluir');
+await shot('voz_inicio');
+await click('Medir o ruído do ambiente'); await sleep(4000);
+await shot('voz_ruido');
+await click('Começar as gravações');
+for (let k = 1; k <= 3; k++) {
+  await click(`Gravar “aaa” (${k} de 3)`);
+  await sleep(2500);
+  if (k === 1) await shot('voz_gravando');
+  await sleep(4000);
+}
 await shot('exclusoes');
 await click('Nenhuma: começar o teste');
 await click('7 acertos'); await click('Conferir');
@@ -117,6 +138,7 @@ await click('Sim'); await click('Perdeu o olfato (sente menos cheiros)'); await 
 await click('A pessoa concorda');
 await digitar('idade em anos', '72'); await click('Feminino'); await click('Direita'); await click('Continuar');
 await click('Não foi possível nesta mão'); await click('Não foi possível nesta mão');
+await click('Não foi possível gravar a voz');
 await click('Gripe, resfriado ou nariz entupido agora'); await click('Continuar');
 await shot('remarcar');
 await click('Voltar à lista');

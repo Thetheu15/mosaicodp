@@ -164,3 +164,32 @@ describe('espiral no QR e no modo médico', () => {
     expect(() => lerQr(txt)).toThrow(/espiral/);
   });
 });
+
+describe('voz no QR e no modo médico', () => {
+  const rep = (f0: number) => ({ f0, jitter: 0.005, shimmer: 0.04, hnr: 20, sonoro: 0.95 });
+  const voz = (n: number, ruido = -55, fm = 44100) => ({ reps: Array.from({ length: n }, (_, i) => rep(120 + i)), ruido_dbfs: ruido,
+    fs: 44100, fs_medida: fm });
+
+  test('sem voz: campo ausente e "não coletado"; null: "não realizado"', () => {
+    expect(viaQr({ bk1: 2, exclusoes: [] }).q.vz).toBeUndefined();
+    expect(resumir(m, viaQr({ bk1: 2, exclusoes: [] }).q).modulos[2].selo).toBe('nao_coletado');
+    const q = viaQr({ bk1: 2, exclusoes: [], voz: null }).q;
+    expect(q.vz).toBeNull();
+    expect(resumir(m, q).modulos[2].selo).toBe('nao_realizado');
+  });
+  test('3 repetições: completo, mediana, sem escore; recomendação não muda', () => {
+    const { v, q } = viaQr({ bk1: 2, exclusoes: [], voz: voz(3) });
+    const r = resumir(m, q);
+    expect(r.modulos[2].selo).toBe('completo');
+    expect(r.modulos[2].detalhe).toMatch(/F0 121 Hz/);
+    expect(r.modulos[2].detalhe).toMatch(/Sem escore/);
+    expect(r.recomendacao).toBe(resumir(m, { ...q, vz: undefined }).recomendacao);
+    expect(montarQr(v, MC).length).toBeLessThan(700);
+  });
+  test('parcial, ruído alto e taxa divergente geram aviso', () => {
+    const r = resumir(m, viaQr({ bk1: 2, exclusoes: [], voz: voz(2, -30, 43000) }).q);
+    expect(r.modulos[2].selo).toBe('parcial');
+    expect(r.modulos[2].detalhe).toMatch(/ruidoso/);
+    expect(r.modulos[2].detalhe).toMatch(/taxa medida/);
+  });
+});

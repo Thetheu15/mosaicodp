@@ -4,11 +4,11 @@
  * olfactory cascade (Phase 1 dispenses nobody, E8). Nothing is stored.
  */
 import {
-  cascadeStep1, cascadeStep2, deQr, naturalFrequency, predictSpiral, priorCorrection, type ConformalSet, type EspiralRegistro,
+  cascadeStep1, cascadeStep2, deQr, vozDeQr, naturalFrequency, predictSpiral, priorCorrection, type ConformalSet, type EspiralRegistro,
   type Models, type SpiralFeatures,
 } from '../core';
 import { decisaoExclusoes, type QrPayload } from './flow';
-import { EXCLUSOES, QUEIXAS } from './protocol';
+import { EXCLUSOES, QUEIXAS, RUIDO_ALERTA_DBFS, VOZ_REPETICOES } from './protocol';
 
 export type Selo = 'completo' | 'parcial' | 'nao_realizado' | 'nao_coletado';
 
@@ -39,6 +39,7 @@ export const TAREFA_TEXTO: Record<string, string> = {
   dados: 'Idade, sexo e mão',
   espiral_d: 'Espiral, mão direita',
   espiral_e: 'Espiral, mão esquerda',
+  voz: 'Voz',
   exclusoes: 'Exclusões do teste de cheiro',
   livreto1: 'Livreto 1',
   livretos234: 'Livretos 2–4',
@@ -138,7 +139,7 @@ export function resumir(m: Models, q: QrPayload): Resumo {
   const modulos: Modulo[] = [
     olfato,
     espiralMod,
-    { id: 'voz', nome: 'Voz (Fase 1)', selo: 'nao_coletado', detalhe: `Não coletada nesta versão; sem escore no app.${fase1}` },
+    moduloVoz(q, fase1),
   ];
 
   const tempos = Object.entries(q.t).map(([tarefa, seg]) => ({ tarefa, seg }));
@@ -201,4 +202,23 @@ export function riscoNatural(p: number, piTrain: number, prevalencia: number, n 
 
 export function formatarTempo(seg: number): string {
   return `${Math.floor(seg / 60)} min ${String(seg % 60).padStart(2, '0')} s`;
+}
+
+function moduloVoz(q: QrPayload, fase1: string): Modulo {
+  const base = { id: 'voz' as const, nome: 'Voz (Fase 1)' };
+  if (q.vz === undefined) return { ...base, selo: 'nao_coletado', detalhe: `Não coletada nesta visita; sem escore no app.${fase1}` };
+  if (q.vz === null) return { ...base, selo: 'nao_realizado', detalhe: `Não foi possível gravar.${fase1}` };
+  const v = vozDeQr(q.vz);
+  const med = (f: (r: typeof v.reps[number]) => number) => {
+    const xs = v.reps.map(f).sort((a, b) => a - b);
+    const n = xs.length;
+    return n % 2 ? xs[(n - 1) / 2] : (xs[n / 2 - 1] + xs[n / 2]) / 2;
+  };
+  const avisos: string[] = [];
+  if (v.ruido_dbfs > RUIDO_ALERTA_DBFS) avisos.push(`ambiente ruidoso (${fmt(v.ruido_dbfs, 0)} dBFS)`);
+  if (Math.abs(v.fs_medida - v.fs) / v.fs > 0.01) avisos.push(`taxa medida ${v.fs_medida} Hz difere da declarada`);
+  const detalhe = `Mediana de ${v.reps.length} “aaa”: F0 ${fmt(med((r) => r.f0), 0)} Hz, jitter ${fmt(100 * med((r) => r.jitter), 2)}%, `
+    + `shimmer ${fmt(100 * med((r) => r.shimmer), 2)}%, HNR ${fmt(med((r) => r.hnr), 1)} dB. Ruído ${fmt(v.ruido_dbfs, 0)} dBFS; `
+    + `${v.fs} Hz, 16 bits.${avisos.length ? ' ⚠ ' + avisos.join('; ') + '.' : ''} Sem escore no app.${fase1}`;
+  return { ...base, selo: v.reps.length >= VOZ_REPETICOES ? 'completo' : 'parcial', detalhe };
 }

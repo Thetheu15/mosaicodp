@@ -53,3 +53,15 @@ export const AVISO = 'Protótipo de pesquisa — não é dispositivo médico';
  */
 export const PREVALENCIAS: ReadonlyArray<number> = [0.01, 0.02, 0.05, 0.2];
 export const PREVALENCIA_PADRAO = 0.02;
+
+/**
+ * Voice (Phase 1, no score). PROVISIONAL: protocol details not in the preregistration.
+ *  - ambient noise measured for RUIDO_SEGUNDOS before recording; above RUIDO_ALERTA_DBFS the agent is warned (may go on);
+ *  - VOZ_REPETICOES sustained /a/ of VOZ_SEGUNDOS each; VOZ_CORTE_S dropped at each end; at least VOZ_MINIMO_S analysed.
+ */
+export const RUIDO_SEGUNDOS = 3;
+export const RUIDO_ALERTA_DBFS = -45;
+export const VOZ_REPETICOES = 3;
+export const VOZ_SEGUNDOS = 5;
+export const VOZ_CORTE_S = 0.5;
+export const VOZ_MINIMO_S = 2;

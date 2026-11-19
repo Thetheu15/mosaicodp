@@ -35,6 +35,13 @@
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
         }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "O microfone é usado só para gravar o \"aaa\" da triagem; o áudio não é guardado.",
+          "recordAudioAndroid": true
+        }
       ]
     ]
   }

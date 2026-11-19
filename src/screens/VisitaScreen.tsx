@@ -15,9 +15,10 @@ import { CONSENTIMENTO, EXCLUSOES, IDADE_MINIMA, QUEIXAS } from '../protocol';
 import { apagarVisita, salvarVisita } from '../storage';
 import { Botao, Caixa, cores, Opcao, Placar, s, Tela, Texto } from '../ui';
 import { EspiralScreen } from './EspiralScreen';
+import { VozScreen } from './VozScreen';
 
 const MEDIDAS: ReadonlyArray<Etapa> = [
-  'elegibilidade', 'consentimento', 'dados', 'espiral_d', 'espiral_e', 'exclusoes', 'livreto1', 'livretos234',
+  'elegibilidade', 'consentimento', 'dados', 'espiral_d', 'espiral_e', 'voz', 'exclusoes', 'livreto1', 'livretos234',
 ];
 
 export function VisitaScreen({ inicial, modelos, onFechar }: { inicial: Visita; modelos: Models; onFechar: () => void }) {
@@ -126,9 +127,12 @@ export function VisitaScreen({ inicial, modelos, onFechar }: { inicial: Visita; 
       const mao = v.etapa === 'espiral_d' ? 'D' : 'E';
       return (
         <EspiralScreen key={mao} mao={mao} modelos={modelos} cronometro={cron} pausa={pausa}
-          onPronto={(r) => ir(mao === 'D' ? 'espiral_e' : 'exclusoes', { espiral: { ...v.espiral, [mao]: r } })} />
+          onPronto={(r) => ir(mao === 'D' ? 'espiral_e' : 'voz', { espiral: { ...v.espiral, [mao]: r } })} />
       );
     }
+
+    case 'voz':
+      return <VozScreen cronometro={cron} pausa={pausa} onPronto={(r) => ir('exclusoes', { voz: r })} />;
 
     case 'exclusoes':
       return (

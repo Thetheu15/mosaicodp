@@ -7,3 +7,4 @@ export * from './prior';
 export * from './spiral';
 export * from './voice';
 export * from './spiralCapture';
+export * from './voiceCapture';
