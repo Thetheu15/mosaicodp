@@ -85,8 +85,6 @@ for (const [nome, txt] of Object.entries(CASOS)) {
     await shot(nome + '_modulo');
   }
   if (nome === 'livreto1_encaminhar') {
-    await click('prevalência 20%');
-    await shot(nome + '_prev20');
     const pos = await evalJs(`(() => { const e=[...document.querySelectorAll('div')].reverse().find(d=>d.scrollHeight>d.clientHeight+20); if(e){e.scrollTop=e.scrollHeight;} return !!e; })()`);
     await shot(nome + '_fim');
   }

@@ -1,6 +1,6 @@
 /**
- * Doctor mode: read the agent's QR (expo-camera) -> summary per module with status badges -> risk in natural
- * frequencies with a prevalence selector -> recommendation from the olfactory cascade only -> visit time and booklets.
+ * Doctor mode: read the agent's QR (expo-camera) -> summary per module with status badges -> individual risk omitted (model not calibrated
+ * for the target population) -> recommendation from the olfactory cascade only -> visit time and booklets.
  * The QR content stays in memory only; nothing is stored.
  */
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -9,9 +9,8 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import type { Models } from '../../core';
 import { lerQr } from '../flow';
 import {
-  formatarTempo, RECOMENDACAO_TEXTO, resumir, riscoNatural, SELO_TEXTO, TAREFA_TEXTO, type Resumo, type Selo,
+  formatarTempo, RECOMENDACAO_TEXTO, resumir, SELO_TEXTO, TAREFA_TEXTO, type Resumo, type Selo,
 } from '../medico';
-import { PREVALENCIAS, PREVALENCIA_PADRAO } from '../protocol';
 import { Botao, Caixa, cores, s, Tela, Texto } from '../ui';
 
 export function MedicoScreen({ modelos, onVoltar, onSobre }: { modelos: Models; onVoltar: () => void; onSobre: () => void }) {
@@ -86,8 +85,6 @@ function Titulo({ children }: { children: React.ReactNode }) {
 function ResumoTela({ resumo: r, idade, sexo, data, onOutro, onVoltar, onSobre }: {
   resumo: Resumo; idade: number; sexo: 0 | 1; data: string; onOutro: () => void; onVoltar: () => void; onSobre: () => void;
 }) {
-  const [prev, setPrev] = useState(PREVALENCIA_PADRAO);
-  const risco = r.p !== null && r.piTrain !== null ? riscoNatural(r.p, r.piTrain, prev) : null;
   return (
     <Tela titulo="Resumo da visita" rodape={<>
       <Botao texto="Ler outro QR" onPress={onOutro} />
@@ -118,38 +115,20 @@ function ResumoTela({ resumo: r, idade, sexo, data, onOutro, onVoltar, onSobre }
           </View>
           <Texto suave>{m.detalhe}</Texto>
           {m.id === 'espiral' && r.espiral && <>
-            {r.espiral.pD !== null && (
-              <Texto>Escore exploratório (mão direita): em 1000 pessoas como esta, cerca de{' '}
-                {riscoNatural(r.espiral.pD, r.espiral.piTrain, prev).count} teriam Parkinson (prevalência {Math.round(prev * 100)}%).</Texto>
-            )}
             {r.espiral.avisos.map((a) => <Texto key={a} suave>⚠ {a}</Texto>)}
           </>}
         </Caixa>
       ))}
 
       <Titulo>Risco estimado</Titulo>
-      {risco ? (
-        <Caixa>
-          <Texto suave>Prevalência suposta de Parkinson entre pessoas triadas (≥ 60 anos, com queixa):</Texto>
-          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-            {PREVALENCIAS.map((x) => (
-              <Pressable key={x} accessibilityRole="radio" accessibilityState={{ selected: x === prev }}
-                accessibilityLabel={`prevalência ${Math.round(x * 100)}%`} onPress={() => setPrev(x)}
-                style={{ paddingHorizontal: 14, minHeight: 44, justifyContent: 'center', borderRadius: 22, borderWidth: 1.5,
-                  borderColor: cores.primaria, backgroundColor: x === prev ? cores.primaria : cores.cartao }}>
-                <Text style={{ fontSize: 16, fontWeight: '600', color: x === prev ? cores.primariaTexto : cores.primaria }}>
-                  {Math.round(x * 100)}%</Text>
-              </Pressable>
-            ))}
-          </View>
-          <Text style={{ fontSize: 20, fontWeight: '700', color: cores.texto }} accessibilityLiveRegion="polite">
-            Em {risco.outOf} pessoas como esta, cerca de {risco.count} teriam Parkinson.
-          </Text>
-          <Texto suave>Modelo {r.modelo === 'b4' ? 'B4 (UPSIT-40)' : 'B1 (livreto 1)'} + idade + sexo, com P(PD) ajustada da
-            prevalência do treino ({Math.round(100 * (r.piTrain ?? 0))}%) para {Math.round(prev * 100)}%. Estimativa de
-            pesquisa, não é diagnóstico.</Texto>
-        </Caixa>
-      ) : <Caixa><Texto suave>Sem teste de cheiro: o risco não pode ser estimado.</Texto></Caixa>}
+      <Caixa>
+        <Texto suave>Estimativa de risco individual omitida: o modelo não está calibrado para a população-alvo. Resultado de
+          pesquisa, não é diagnóstico.</Texto>
+        {r.p !== null && r.piTrain !== null && (
+          <Texto suave>Modelo {r.modelo === 'b4' ? 'B4 (UPSIT-40)' : 'B1 (livreto 1)'} + idade + sexo; prevalência efetiva do
+            modelo (classes ponderadas): {Math.round(100 * r.piTrain)}%.</Texto>
+        )}
+      </Caixa>
 
       <Titulo>Visita</Titulo>
       <Caixa>

@@ -18,7 +18,7 @@ export function SobreScreen({ modelos: m, onVoltar }: { modelos: Models; onVolta
     <Tela titulo="Sobre os modelos" rodape={<Botao texto="Voltar" onPress={onVoltar} />}>
       <Caixa tom="aviso">
         <Texto>Protótipo de pesquisa, não é dispositivo médico. O app traz só parâmetros agregados (coeficientes,
-          médias e desvios, limiares e prevalências de treino); nenhum dado individual do PPMI.</Texto>
+          médias e desvios, limiares e prevalência efetiva do modelo); nenhum dado individual do PPMI.</Texto>
       </Caixa>
       <Caixa>
         <Texto>Versão dos modelos: {pv.commit ?? '?'} (gerado em {String((m as unknown as { gerado_em?: string }).gerado_em ?? '?').slice(0, 10)})</Texto>
@@ -31,7 +31,7 @@ export function SobreScreen({ modelos: m, onVoltar }: { modelos: Models; onVolta
           {a.auc_hc_vs_hy1 !== undefined && a.ic95_hc_vs_hy1 &&
             <Texto suave>HC vs. H&Y 1: {f3(a.auc_hc_vs_hy1)} (IC 95% {ic(a.ic95_hc_vs_hy1)})</Texto>}
           {m.modelos[k as keyof Models['modelos']] &&
-            <Texto suave>Prevalência de PD no treino: {(100 * m.modelos[k as keyof Models['modelos']].pi_train).toFixed(0)}%</Texto>}
+            <Texto suave>Prevalência efetiva do modelo (classes ponderadas): {(100 * m.modelos[k as keyof Models['modelos']].pi_train).toFixed(0)}%</Texto>}
         </Caixa>
       ))}
       <Caixa>
