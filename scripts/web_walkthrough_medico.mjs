@@ -55,11 +55,11 @@ async function digitar(label, txt) {
 
 
 const CASOS = {
- "com_espiral": "TPD1:{\"v\":1,\"mc\":\"2b4aa90\",\"d\":\"2026-11-19\",\"i\":68,\"s\":1,\"h\":\"D\",\"q\":[\"tremor\",\"olfato\"],\"x\":[],\"b1\":3,\"b234\":null,\"r\":\"E\",\"t\":{\"elegibilidade\":40,\"consentimento\":55,\"dados\":30,\"espiral_d\":48,\"espiral_e\":52,\"exclusoes\":25,\"livreto1\":190,\"voz\":95},\"e\":{\"D\":[9.12,655.0,0.402,15.8,0.0081,0,1],\"E\":[11.4,540.0,0.515,24.3,0.031,1,1]},\"vz\":{\"r\":[[121.6,0.00412,0.0345,23.9,0.98],[122.3,0.00398,0.0331,24.4,0.99],[120.9,0.0044,0.0362,23.1,0.97]],\"n\":-56,\"fs\":44100,\"fm\":44102}}",
- "livreto1_encaminhar": "TPD1:{\"v\":1,\"mc\":\"2b4aa90\",\"d\":\"2026-11-19\",\"i\":68,\"s\":1,\"h\":\"D\",\"q\":[\"tremor\",\"olfato\"],\"x\":[],\"b1\":3,\"b234\":null,\"r\":\"E\",\"t\":{\"elegibilidade\":40,\"consentimento\":55,\"dados\":30,\"exclusoes\":25,\"livreto1\":190}}",
- "livretos234_reavaliar": "TPD1:{\"v\":1,\"mc\":\"2b4aa90\",\"d\":\"2026-11-19\",\"i\":68,\"s\":1,\"h\":\"D\",\"q\":[\"lentidao\"],\"x\":[],\"b1\":7,\"b234\":[7,8,8],\"r\":\"R\",\"t\":{\"elegibilidade\":35,\"consentimento\":50,\"dados\":28,\"exclusoes\":20,\"livreto1\":180,\"livretos234\":510}}",
- "exclusao_permanente": "TPD1:{\"v\":1,\"mc\":\"2b4aa90\",\"d\":\"2026-11-19\",\"i\":74,\"s\":0,\"h\":\"E\",\"q\":[\"sono\"],\"x\":[\"cirurgia\"],\"b1\":null,\"b234\":null,\"r\":\"E\",\"t\":{\"elegibilidade\":30,\"consentimento\":45,\"dados\":25,\"exclusoes\":20}}",
- "adulterado": "TPD1:{\"v\":1,\"mc\":\"2b4aa90\",\"d\":\"2026-11-19\",\"i\":68,\"s\":1,\"h\":\"D\",\"q\":[\"tremor\"],\"x\":[],\"b1\":3,\"b234\":null,\"r\":\"R\",\"t\":{\"livreto1\":100}}"
+ "com_espiral": "TPD1:{\"v\":1,\"mc\":\"f2e903f\",\"d\":\"2026-11-19\",\"i\":68,\"s\":1,\"h\":\"D\",\"q\":[\"tremor\",\"olfato\"],\"x\":[],\"b1\":3,\"b234\":null,\"r\":\"E\",\"t\":{\"elegibilidade\":40,\"consentimento\":55,\"dados\":30,\"espiral_d\":48,\"espiral_e\":52,\"exclusoes\":25,\"livreto1\":190,\"voz\":95},\"e\":{\"D\":[9.12,655.0,0.402,15.8,0.0081,0,1],\"E\":[11.4,540.0,0.515,24.3,0.031,1,1]},\"vz\":{\"r\":[[121.6,0.00412,0.0345,23.9,0.98],[122.3,0.00398,0.0331,24.4,0.99],[120.9,0.0044,0.0362,23.1,0.97]],\"n\":-56,\"fs\":44100,\"fm\":44102}}",
+ "livreto1_encaminhar": "TPD1:{\"v\":1,\"mc\":\"f2e903f\",\"d\":\"2026-11-19\",\"i\":68,\"s\":1,\"h\":\"D\",\"q\":[\"tremor\",\"olfato\"],\"x\":[],\"b1\":3,\"b234\":null,\"r\":\"E\",\"t\":{\"elegibilidade\":40,\"consentimento\":55,\"dados\":30,\"exclusoes\":25,\"livreto1\":190}}",
+ "livretos234_reavaliar": "TPD1:{\"v\":1,\"mc\":\"f2e903f\",\"d\":\"2026-11-19\",\"i\":68,\"s\":1,\"h\":\"D\",\"q\":[\"lentidao\"],\"x\":[],\"b1\":7,\"b234\":[7,8,8],\"r\":\"R\",\"t\":{\"elegibilidade\":35,\"consentimento\":50,\"dados\":28,\"exclusoes\":20,\"livreto1\":180,\"livretos234\":510}}",
+ "exclusao_permanente": "TPD1:{\"v\":1,\"mc\":\"f2e903f\",\"d\":\"2026-11-19\",\"i\":74,\"s\":0,\"h\":\"E\",\"q\":[\"sono\"],\"x\":[\"cirurgia\"],\"b1\":null,\"b234\":null,\"r\":\"E\",\"t\":{\"elegibilidade\":30,\"consentimento\":45,\"dados\":25,\"exclusoes\":20}}",
+ "adulterado": "TPD1:{\"v\":1,\"mc\":\"f2e903f\",\"d\":\"2026-11-19\",\"i\":68,\"s\":1,\"h\":\"D\",\"q\":[\"tremor\"],\"x\":[],\"b1\":3,\"b234\":null,\"r\":\"R\",\"t\":{\"livreto1\":100}}"
 };
 
 await shot('inicio');
