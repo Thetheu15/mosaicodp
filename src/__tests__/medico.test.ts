@@ -182,7 +182,7 @@ describe('voz no QR e no modo médico', () => {
     const r = resumir(m, q);
     expect(r.modulos[2].selo).toBe('completo');
     expect(r.modulos[2].detalhe).toMatch(/F0 121 Hz/);
-    expect(r.modulos[2].detalhe).toMatch(/Sem escore/);
+    expect(r.modulos[2].detalhe).toMatch(/sem escore/);
     expect(r.recomendacao).toBe(resumir(m, { ...q, vz: undefined }).recomendacao);
     expect(montarQr(v, MC).length).toBeLessThan(700);
   });

@@ -1,7 +1,7 @@
 /**
  * Doctor mode (etapa 5): everything shown after reading the agent's QR. Pure TypeScript (testable in Jest).
  * The probabilities are recomputed here from the raw scores in the QR; the recommendation comes ONLY from the
- * olfactory cascade (Phase 1 dispenses nobody, E8). Nothing is stored.
+ * olfactory cascade; voice, spiral and complaints are complementary evidence. Nothing is stored.
  */
 import {
   cascadeStep1, cascadeStep2, deQr, vozDeQr, naturalFrequency, predictSpiral, priorCorrection, type ConformalSet, type EspiralRegistro,
@@ -134,12 +134,15 @@ export function resumir(m: Models, q: QrPayload): Resumo {
   const mesmoModelo = q.mc === String(m.proveniencia.commit ?? '');
   if (!mesmoModelo) alertas.push(`QR gerado com outros modelos (${q.mc || '?'}); este app usa ${String(m.proveniencia.commit)}.`);
 
-  const fase1 = m.fase1.dispensa_olfato ? '' : ' Exploratório: a Fase 1 não dispensa ninguém do olfato (E8).';
-  const { modulo: espiralMod, espiral } = moduloEspiral(m, q, fase1);
+  const avisoVoz = m.fase1.dispensa_olfato ? ''
+    : ' Exploratório: sem escore; não validado em dados pareados com o teste de olfato nem na população-alvo. Não entra na recomendação.';
+  const avisoEspiral = m.fase1.dispensa_olfato ? ''
+    : ' Exploratório: não entra na recomendação. Modelo de Zhu et al. 2025 (58 pessoas, PD em ON, H&Y 1–2,5), não validado na população-alvo.';
+  const { modulo: espiralMod, espiral } = moduloEspiral(m, q, avisoEspiral);
   const modulos: Modulo[] = [
     olfato,
     espiralMod,
-    moduloVoz(q, fase1),
+    moduloVoz(q, avisoVoz),
   ];
 
   const tempos = Object.entries(q.t).map(([tarefa, seg]) => ({ tarefa, seg }));
@@ -176,15 +179,13 @@ function moduloEspiral(m: Models, q: QrPayload, fase1: string): { modulo: Modulo
     `Mão direita: ${d ? descreverMao(d) : 'não foi possível'}.`,
     `Mão esquerda: ${e ? descreverMao(e) + ' (sem escore: o modelo foi treinado só com a mão direita)' : 'não foi possível'}.`,
   ];
-  const avisos = [
-    'Exploratório: não entra na recomendação (E8). Modelo de Zhu et al. 2025 (58 pessoas, PD em ON, H&Y 1–2,5).',
-  ];
+  const avisos = fase1.trim() === '' ? [] : [fase1.trim()];
   if (q.h === 'E') avisos.push('A pessoa escreve com a mão esquerda; no estudo, todos desenharam com a mão direita dominante.');
   if (d && d.escala < 0.999) avisos.push('Tela menor que a do estudo: variáveis em unidades relativas ao modelo da espiral.');
   const pD = d ? predictSpiral(m, d as unknown as SpiralFeatures) : null;
   const selo: Selo = d && e ? 'completo' : d || e ? 'parcial' : 'nao_realizado';
   return {
-    modulo: { ...base, selo, detalhe: linhas.join(' ') + fase1 },
+    modulo: { ...base, selo, detalhe: linhas.join(' ') },
     espiral: { pD, piTrain: m.modelos.espiral.pi_train, avisos },
   };
 }
@@ -206,7 +207,7 @@ export function formatarTempo(seg: number): string {
 
 function moduloVoz(q: QrPayload, fase1: string): Modulo {
   const base = { id: 'voz' as const, nome: 'Voz (Fase 1)' };
-  if (q.vz === undefined) return { ...base, selo: 'nao_coletado', detalhe: `Não coletada nesta visita; sem escore no app.${fase1}` };
+  if (q.vz === undefined) return { ...base, selo: 'nao_coletado', detalhe: `Não coletada nesta visita.${fase1}` };
   if (q.vz === null) return { ...base, selo: 'nao_realizado', detalhe: `Não foi possível gravar.${fase1}` };
   const v = vozDeQr(q.vz);
   const med = (f: (r: typeof v.reps[number]) => number) => {
@@ -219,6 +220,6 @@ function moduloVoz(q: QrPayload, fase1: string): Modulo {
   if (Math.abs(v.fs_medida - v.fs) / v.fs > 0.01) avisos.push(`taxa medida ${v.fs_medida} Hz difere da declarada`);
   const detalhe = `Mediana de ${v.reps.length} “aaa”: F0 ${fmt(med((r) => r.f0), 0)} Hz, jitter ${fmt(100 * med((r) => r.jitter), 2)}%, `
     + `shimmer ${fmt(100 * med((r) => r.shimmer), 2)}%, HNR ${fmt(med((r) => r.hnr), 1)} dB. Ruído ${fmt(v.ruido_dbfs, 0)} dBFS; `
-    + `${v.fs} Hz, 16 bits.${avisos.length ? ' ⚠ ' + avisos.join('; ') + '.' : ''} Sem escore no app.${fase1}`;
+    + `${v.fs} Hz, 16 bits.${avisos.length ? ' ⚠ ' + avisos.join('; ') + '.' : ''}${fase1}`;
   return { ...base, selo: v.reps.length >= VOZ_REPETICOES ? 'completo' : 'parcial', detalhe };
 }

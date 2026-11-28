@@ -103,7 +103,7 @@ function ResumoTela({ resumo: r, idade, sexo, data, onOutro, onVoltar, onSobre }
           {r.recomendacao ? RECOMENDACAO_TEXTO[r.recomendacao] : 'Sem recomendação'}
         </Text>
         {r.motivo !== '' && <Texto suave>{r.motivo}</Texto>}
-        <Texto suave>A Fase 1 (espiral, voz) não dispensa ninguém do teste de cheiro (E8).</Texto>
+        <Texto suave>Recomendação baseada apenas na cascata olfatória; voz, espiral e queixas são evidências complementares.</Texto>
       </Caixa>
 
       <Titulo>Módulos</Titulo>
