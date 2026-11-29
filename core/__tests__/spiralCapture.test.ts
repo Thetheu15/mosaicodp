@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import {
   centroNaTela, deQr, dpParaZhuPx, DP_PER_INCH, escalaQueCabe, ESPIRAL_MODELO, paraQr, parseModels, problemaNoDesenho,
-  registroDe, spiralFeatures, templateCaixaDp, templateZhuPx, ZHU_DPI, type SpiralPoint,
+  registroDe, carimboDoEvento, spiralFeatures, templateCaixaDp, templateZhuPx, ZHU_DPI, type SpiralPoint,
 } from '..';
 
 import golden from './golden/spiral_zhu.json';
@@ -89,7 +89,7 @@ describe('conversão dp -> px de Zhu', () => {
 describe('registro e QR', () => {
   test('ida e volta pelo QR (4 algarismos significativos)', () => {
     const f = spiralFeatures(dpParaZhuPx(tracado(1, 8), 1), cfg);
-    const r = registroDe(f, 3, 1);
+    const r = registroDe(f, 3, 1, true);
     expect(r.levantamentos).toBe(2);
     expect(deQr(paraQr(r))).toEqual(r);
     expect(Math.abs(r.vel_media - f.vel_media) / f.vel_media).toBeLessThan(1e-3);
@@ -105,4 +105,13 @@ describe('registro e QR', () => {
     expect(problemaNoDesenho(tracado(1, 0, 100, 500))).toMatch(/rápido/);
     expect(problemaNoDesenho(tracado(1))).toBeNull();
   });
+});
+
+test('carimbo do evento: Android (timestamp) e web (timeStamp); sem carimbo = null', () => {
+  expect(carimboDoEvento({ timestamp: 123456.5 })).toBe(123456.5);
+  expect(carimboDoEvento({ timeStamp: 98.25 })).toBe(98.25);
+  expect(carimboDoEvento({})).toBeNull();
+  expect(carimboDoEvento({ timestamp: 0 })).toBeNull();
+  expect(carimboDoEvento({ timestamp: Number.NaN, timeStamp: 5 })).toBe(5);
+  expect(carimboDoEvento(null)).toBeNull();
 });

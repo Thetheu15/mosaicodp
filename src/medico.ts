@@ -74,7 +74,7 @@ export interface Resumo {
 
 /** Exploratory spiral score (D22): shown, or "não calculado" with the reason. Never part of the recommendation. */
 export type EscoreExibido =
-  | ({ calculado: true; alertasForaFaixa: string[] } & EscoreEspiral)
+  | ({ calculado: true; /** false = a measure is outside the base's 1st-99th percentile: the number is hidden */ interpretavel: boolean; alertasForaFaixa: string[] } & EscoreEspiral)
   | { calculado: false; motivo: string };
 
 export const ESCORE_ESPIRAL: EspiralEscoreParams = parseEscoreEspiral(escoreRaw);
@@ -198,19 +198,25 @@ function moduloEspiral(m: Models, q: QrPayload, fase1: string, esc: EspiralEscor
   const selo: Selo = d && e ? 'completo' : d || e ? 'parcial' : 'nao_realizado';
   return {
     modulo: { ...base, selo, detalhe: linhas.join(' ') },
-    espiral: { pD, piTrain: m.modelos.espiral.pi_train, avisos, escore: escoreDaEspiral(esc, d, e !== null) },
+    espiral: { pD, piTrain: m.modelos.espiral.pi_train, avisos, escore: escoreDaEspiral(esc, d, e !== null, q.h) },
   };
 }
 
-function escoreDaEspiral(esc: EspiralEscoreParams, d: EspiralRegistro | null, temEsquerda: boolean): EscoreExibido | null {
+export const MOTIVO_MAO = 'modelo treinado apenas com destros desenhando com a mão direita';
+
+function escoreDaEspiral(esc: EspiralEscoreParams, d: EspiralRegistro | null, temEsquerda: boolean, maoQueEscreve: string): EscoreExibido | null {
   if (!esc.exibir_escore) return null;
+  // hand: the writing hand must be the right one AND the trace must be the right hand's
+  if (maoQueEscreve !== 'D') return { calculado: false, motivo: MOTIVO_MAO };
   if (d === null) {
-    return { calculado: false, motivo: temEsquerda ? 'modelo treinado apenas com a mão direita'
-      : 'traçado da mão direita não realizado ou reprovado no controle de qualidade' };
+    return { calculado: false, motivo: temEsquerda ? MOTIVO_MAO : 'traçado da mão direita não realizado ou reprovado no controle de qualidade' };
+  }
+  if (d.tempoConfiavel !== true) {
+    return { calculado: false, motivo: 'tempo não confiável (os pontos não têm o carimbo de tempo do evento de toque)' };
   }
   const r = escoreEspiral(esc, d);
   if (r === null) return { calculado: false, motivo: 'medida ausente' };
-  return { calculado: true, ...r, alertasForaFaixa: r.foraDaFaixa.map((k) => esc.rotulos[k] ?? k) };
+  return { calculado: true, interpretavel: r.foraDaFaixa.length === 0, ...r, alertasForaFaixa: r.foraDaFaixa.map((k) => esc.rotulos[k] ?? k) };
 }
 
 function idx(xs: string[], x: string): number {

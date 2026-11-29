@@ -4,11 +4,10 @@
  * computed by the core after converting to Zhu px. The agent never sees a score (E8: Phase 1 dispenses nobody).
  */
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { Text, View, type LayoutChangeEvent } from 'react-native';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { Text, View, type LayoutChangeEvent, type PointerEvent as RNPointerEvent } from 'react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 import {
-  centroNaTela, dpParaZhuPx, escalaQueCabe, problemaNoDesenho, registroDe, spiralFeatures, templateZhuPx, ZHU_DPI, DP_PER_INCH,
+  carimboDoEvento, centroNaTela, dpParaZhuPx, escalaQueCabe, problemaNoDesenho, registroDe, spiralFeatures, templateZhuPx, ZHU_DPI, DP_PER_INCH,
   type EspiralRegistro, type Models, type SpiralPoint,
 } from '../../core';
 import { Botao, cores, Tela, Texto } from '../ui';
@@ -34,35 +33,43 @@ export function EspiralScreen({ mao, modelos, onPronto, cronometro, pausa }: {
       return `${x.toFixed(1)},${y.toFixed(1)}`;
     }).join(' ');
   }, [tam, escala]);
-  const inicio = modelo ? modelo.split(' ')[0].split(',').map(Number) : null;
-
+  // Time of each point = the touch event's own timestamp (Android: nativeEvent.timestamp = MotionEvent.eventTime; web:
+  // PointerEvent.timeStamp), not the moment the JS callback ran. Without it the trace is flagged "tempo não confiável".
+  const tempoOk = useRef(true);
   const agora = () => (globalThis.performance?.now?.() ?? Date.now());
-  const ponto = (x: number, y: number) => {
-    const t = agora();
-    if (t0.current === null) t0.current = t;
-    return { x, y, t: t - t0.current };
+  const desenhando = useRef(false);
+  const ponto = (ev: RNPointerEvent) => {
+    const ne = ev.nativeEvent as unknown as { offsetX?: number; offsetY?: number; locationX?: number; locationY?: number };
+    let ts = carimboDoEvento(ev.nativeEvent);
+    if (ts === null) {
+      tempoOk.current = false;
+      ts = agora();
+    }
+    if (t0.current === null) t0.current = ts;
+    return { x: ne.offsetX ?? ne.locationX ?? 0, y: ne.offsetY ?? ne.locationY ?? 0, t: ts - t0.current };
   };
-  const pan = usePanGesture({
-    minDistance: 0,
-    disableReanimated: true,
-    runOnJS: true,
-    onBegin: (e) => {
-      tracos.current.push([ponto(e.x, e.y)]);
-      setErro('');
-      setTick((n) => n + 1);
-    },
-    onUpdate: (e) => {
-      const tr = tracos.current[tracos.current.length - 1];
-      if (!tr) return;
-      tr.push(ponto(e.x, e.y));
-      if (tr.length % 3 === 0) setTick((n) => n + 1);
-    },
-    onFinalize: () => setTick((n) => n + 1),
-  });
+  const aoTocar = (ev: RNPointerEvent) => {
+    desenhando.current = true;
+    tracos.current.push([ponto(ev)]);
+    setErro('');
+    setTick((n) => n + 1);
+  };
+  const aoMover = (ev: RNPointerEvent) => {
+    const tr = tracos.current[tracos.current.length - 1];
+    if (!desenhando.current || !tr) return;
+    tr.push(ponto(ev));
+    if (tr.length % 3 === 0) setTick((n) => n + 1);
+  };
+  const aoSoltar = () => {
+    desenhando.current = false;
+    setTick((n) => n + 1);
+  };
+  const inicio = modelo ? modelo.split(' ')[0].split(',').map(Number) : null;
 
   const refazer = () => {
     tracos.current = [];
     t0.current = null;
+    tempoOk.current = true;
     setErro('');
     setTick((n) => n + 1);
   };
@@ -73,7 +80,7 @@ export function EspiralScreen({ mao, modelos, onPronto, cronometro, pausa }: {
     if (p) return setErro(p);
     try {
       const f = spiralFeatures(dpParaZhuPx(pts, escala), modelos.espiral_preproc);
-      onPronto(registroDe(f, tracos.current.length, escala));
+      onPronto(registroDe(f, tracos.current.length, escala, tempoOk.current));
     } catch {
       setErro('Não foi possível analisar o desenho. Refaça.');
     }
@@ -93,8 +100,8 @@ export function EspiralScreen({ mao, modelos, onPronto, cronometro, pausa }: {
         <Texto>Com o celular deitado na mesa, peça para cobrir a espiral cinza com o dedo da {MAO_TEXTO[mao]}, começando
           no ponto azul, de fora para dentro, sem tirar o dedo.</Texto>
       </View>
-      <GestureDetector gesture={pan}>
-        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }} accessibilityLabel={`área de desenho da ${MAO_TEXTO[mao]}`}
+        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }} onPointerDown={aoTocar} onPointerMove={aoMover} onPointerUp={aoSoltar}
+          onPointerCancel={aoSoltar} accessibilityLabel={`área de desenho da ${MAO_TEXTO[mao]}`}
           onLayout={(e: LayoutChangeEvent) => setTam({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
           {tam && (
             <Svg width={tam.w} height={tam.h} pointerEvents="none">
@@ -112,7 +119,6 @@ export function EspiralScreen({ mao, modelos, onPronto, cronometro, pausa }: {
             </Text>
           )}
         </View>
-      </GestureDetector>
     </Tela>
   );
 }

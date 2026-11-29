@@ -63,14 +63,26 @@ export interface EspiralRegistro {
   pot_tremor: number;
   levantamentos: number; // finger lifts (strokes - 1): recorded, not used by the model (D10)
   escala: number;
+  /** Point times come from the touch event's own timestamp (not from when the JS callback ran). Absent/false = unreliable. */
+  tempoConfiavel?: boolean;
+}
+
+/**
+ * Timestamp of a touch/pointer event in ms, or null when the event has none.
+ * Android (RN pointer events): nativeEvent.timestamp = MotionEvent.eventTime. Web: PointerEvent.timeStamp (DOMHighResTimeStamp).
+ */
+export function carimboDoEvento(ne: unknown): number | null {
+  const e = ne as { timestamp?: unknown; timeStamp?: unknown } | null | undefined;
+  for (const v of [e?.timestamp, e?.timeStamp]) if (typeof v === 'number' && Number.isFinite(v) && v > 0) return v;
+  return null;
 }
 
 const sig = (x: number, d = 4) => (x === 0 || !Number.isFinite(x) ? x : Number(x.toPrecision(d)));
 
-export function registroDe(f: SpiralFeatures, tracos: number, escala: number): EspiralRegistro {
+export function registroDe(f: SpiralFeatures, tracos: number, escala: number, tempoConfiavel: boolean): EspiralRegistro {
   return {
     duracao: sig(f.duracao), vel_media: sig(f.vel_media), cv_vel: sig(f.cv_vel), rms_radial: sig(f.rms_radial),
-    pot_tremor: sig(f.pot_tremor), levantamentos: Math.max(0, tracos - 1), escala: sig(escala, 3),
+    pot_tremor: sig(f.pot_tremor), levantamentos: Math.max(0, tracos - 1), escala: sig(escala, 3), tempoConfiavel,
   };
 }
 
@@ -82,20 +94,21 @@ export function problemaNoDesenho(pts: ReadonlyArray<SpiralPoint>): string | nul
   return null;
 }
 
-/** Compact array for the QR: [duracao, vel_media, cv_vel, rms_radial, pot_tremor, levantamentos, escala]. */
-export type EspiralQr = [number, number, number, number, number, number, number];
+/** Compact array for the QR: [duracao, vel_media, cv_vel, rms_radial, pot_tremor, levantamentos, escala, tempoConfiavel (0/1)]. Old QRs have 7 entries. */
+export type EspiralQr = number[];
 
 export function paraQr(r: EspiralRegistro): EspiralQr {
-  return [r.duracao, r.vel_media, r.cv_vel, r.rms_radial, r.pot_tremor, r.levantamentos, r.escala];
+  return [r.duracao, r.vel_media, r.cv_vel, r.rms_radial, r.pot_tremor, r.levantamentos, r.escala, r.tempoConfiavel === true ? 1 : 0];
 }
 
 export function deQr(a: unknown): EspiralRegistro {
-  if (!Array.isArray(a) || a.length !== 7 || !a.every((v) => typeof v === 'number' && Number.isFinite(v))) {
+  if (!Array.isArray(a) || (a.length !== 7 && a.length !== 8) || !a.every((v) => typeof v === 'number' && Number.isFinite(v))) {
     throw new Error('QR com espiral inválida');
   }
-  const [duracao, vel_media, cv_vel, rms_radial, pot_tremor, levantamentos, escala] = a as number[];
-  if (duracao <= 0 || vel_media <= 0 || rms_radial < 0 || pot_tremor < 0 || pot_tremor > 1 || escala <= 0 || escala > 1) {
+  const [duracao, vel_media, cv_vel, rms_radial, pot_tremor, levantamentos, escala, tc] = a as number[];
+  if (duracao <= 0 || vel_media <= 0 || rms_radial < 0 || pot_tremor < 0 || pot_tremor > 1 || escala <= 0 || escala > 1 || (tc !== undefined && tc !== 0 && tc !== 1)) {
     throw new Error('QR com espiral fora da faixa');
   }
-  return { duracao, vel_media, cv_vel, rms_radial, pot_tremor, levantamentos, escala };
+  // 7-entry (old) QRs were made with performance.now() at callback time: time not reliable
+  return { duracao, vel_media, cv_vel, rms_radial, pot_tremor, levantamentos, escala, tempoConfiavel: tc === 1 };
 }

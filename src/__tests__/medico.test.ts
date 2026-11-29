@@ -7,7 +7,7 @@ import {
 import {
   decisaoExclusoes, decisaoLivreto1, decisaoLivretos234, lerQr, montarQr, novaVisita, type Decisao, type Visita,
 } from '../flow';
-import { ESCORE_ESPIRAL, TEXTO_ESCORE_ESPIRAL, formatarTempo, resumir, riscoNatural } from '../medico';
+import { ESCORE_ESPIRAL, MOTIVO_MAO, TEXTO_ESCORE_ESPIRAL, formatarTempo, resumir, riscoNatural } from '../medico';
 import { PREVALENCIAS, PREVALENCIA_PADRAO } from '../protocol';
 
 const m = parseModels(JSON.parse(readFileSync(join(__dirname, '../../assets/models.json'), 'utf8')));
@@ -127,7 +127,7 @@ describe('risco em frequências naturais', () => {
 
 describe('espiral no QR e no modo médico', () => {
   const reg = (vel: number) => ({ duracao: 8.5, vel_media: vel, cv_vel: 0.41, rms_radial: 17.2, pot_tremor: 0.012,
-    levantamentos: 0, escala: 1 });
+    levantamentos: 0, escala: 1, tempoConfiavel: true });
 
   test('visita sem espiral: QR sem o campo e módulo "não coletado"', () => {
     const { q } = viaQr({ bk1: 2, exclusoes: [] });
@@ -196,7 +196,7 @@ describe('voz no QR e no modo médico', () => {
 
 describe('escore exploratório da espiral (D22)', () => {
   const reg = (over: Record<string, number> = {}) => ({ duracao: 6.2, vel_media: 677, cv_vel: 0.4, rms_radial: 17.1, pot_tremor: 0.0053,
-    levantamentos: 0, escala: 1, ...over });
+    levantamentos: 0, escala: 1, tempoConfiavel: true, ...over });
   const voz = { reps: [0, 1, 2].map((i) => ({ f0: 120 + i, jitter: 0.005, shimmer: 0.04, hnr: 20, sonoro: 0.95 })), ruido_dbfs: -55,
     fs: 44100, fs_medida: 44100 };
 
@@ -213,16 +213,45 @@ describe('escore exploratório da espiral (D22)', () => {
     expect(TEXTO_ESCORE_ESPIRAL).toMatch(/58 pessoas.*28 com DP.*7 em estágio inicial.*apenas mão direita.*prevalência de 50%.*Não entra na recomendação/);
   });
 
-  test('só mão esquerda: "não calculado" com o motivo; nenhuma mão: reprovado', () => {
+  test('só traçado da mão esquerda: "não calculado" com o motivo; nenhuma mão: reprovado', () => {
     const esq = resumir(m, viaQr({ bk1: 2, exclusoes: [], espiral: { D: null, E: reg() } }).q).espiral!.escore!;
-    expect(esq).toEqual({ calculado: false, motivo: 'modelo treinado apenas com a mão direita' });
+    expect(esq).toEqual({ calculado: false, motivo: MOTIVO_MAO });
     const nada = resumir(m, viaQr({ bk1: 2, exclusoes: [], espiral: { D: null, E: null } }).q).espiral!.escore!;
     expect(nada.calculado).toBe(false);
+    expect(nada.calculado === false && nada.motivo).toMatch(/reprovado/);
   });
 
-  test('medida fora dos percentis 1–99: alerta com o nome da medida', () => {
+  test('canhoto (escreve com a esquerda) ou ambidestro: não calcula, mesmo com traçado da mão direita', () => {
+    for (const mao of ['E', 'A'] as const) {
+      const r = resumir(m, viaQr({ bk1: 2, exclusoes: [], mao, espiral: { D: reg(), E: reg() } }).q);
+      expect(r.espiral!.escore).toEqual({ calculado: false, motivo: MOTIVO_MAO });
+    }
+    expect(MOTIVO_MAO).toBe('modelo treinado apenas com destros desenhando com a mão direita');
+  });
+
+  test('tempo não confiável (sem carimbo do evento) e QR antigo de 7 entradas: não calcula', () => {
+    const r = resumir(m, viaQr({ bk1: 2, exclusoes: [], espiral: { D: reg({ tempoConfiavel: 0 as unknown as number }), E: null } }).q);
+    const e = r.espiral!.escore!;
+    expect(e.calculado).toBe(false);
+    expect(e.calculado === false && e.motivo).toMatch(/tempo não confiável/);
+    const { v } = viaQr({ bk1: 2, exclusoes: [], espiral: { D: reg(), E: null } });
+    const antigo = montarQr(v, MC).replace(/("e":\{"D":\[[^\]]*),1\]/, '$1]');   // QR sem a 8ª entrada
+    const q = lerQr(antigo);
+    expect(q.e!.D).toHaveLength(7);
+    const ra = resumir(m, q).espiral!.escore!;
+    expect(ra.calculado === false && ra.motivo).toMatch(/tempo não confiável/);
+  });
+
+  test('medida fora dos percentis 1–99: número oculto, nome da medida e barras mantidas', () => {
     const e = resumir(m, viaQr({ bk1: 2, exclusoes: [], espiral: { D: reg({ rms_radial: 120 }), E: null } }).q).espiral!.escore!;
-    expect(e.calculado && e.alertasForaFaixa).toEqual(['desvio radial (px)']);
+    expect(e.calculado).toBe(true);
+    if (e.calculado) {
+      expect(e.interpretavel).toBe(false);
+      expect(e.alertasForaFaixa).toEqual(['desvio radial (px)']);
+      expect(e.contribuicoes).toHaveLength(4);
+    }
+    const ok = resumir(m, viaQr({ bk1: 2, exclusoes: [], espiral: { D: reg(), E: null } }).q).espiral!.escore!;
+    expect(ok.calculado && ok.interpretavel).toBe(true);
   });
 
   test('flag própria desligada: nenhum escore e o aviso antigo volta', () => {
@@ -236,14 +265,14 @@ describe('escore exploratório da espiral (D22)', () => {
     const { v } = viaQr({ bk1: 2, exclusoes: [], espiral: { D: reg(), E: null } });
     const txt = montarQr(v, MC);
     expect(txt).not.toMatch(/escore/i);
-    expect(lerQr(txt).e!.D).toHaveLength(7);
+    expect(lerQr(txt).e!.D).toHaveLength(8);
   });
 
   test('a recomendação é idêntica com e sem os módulos (voz, espiral e ambos), em todos os casos', () => {
     const casos: Partial<Visita>[] = [
       ...[...Array(11).keys()].map((b) => ({ bk1: b, exclusoes: [] as string[], ...(b >= 6 && b <= 8 ? { bk234: [7, 8, 8] as [number, number, number] } : {}) })),
       { bk1: 7, bk234: [7, 8, 8], exclusoes: [] }, { bk1: 7, bk234: [2, 2, 2], exclusoes: [] },
-      { exclusoes: ['cirurgia'] }, { exclusoes: ['nunca'] }, { bk1: 3, exclusoes: [], mao: 'E' },
+      { exclusoes: ['cirurgia'] }, { exclusoes: ['nunca'] }, { bk1: 3, exclusoes: [], mao: 'E' }, { bk1: 5, exclusoes: [], mao: 'A' },
     ];
     let n = 0;
     for (const c of casos) {
