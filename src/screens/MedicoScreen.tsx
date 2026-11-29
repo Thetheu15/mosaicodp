@@ -8,6 +8,7 @@ import { useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import type { Models } from '../../core';
 import { lerQr } from '../flow';
+import { TEXTO_ESCORE_ESPIRAL, type EscoreExibido } from '../medico';
 import {
   formatarTempo, RECOMENDACAO_TEXTO, resumir, SELO_TEXTO, TAREFA_TEXTO, type Resumo, type Selo,
 } from '../medico';
@@ -71,6 +72,48 @@ function Leitor({ onLer, erro, onVoltar }: { onLer: (t: string) => boolean; erro
 const COR_SELO: Record<Selo, string> = { completo: cores.ok, parcial: cores.aviso, nao_realizado: cores.perigo,
   nao_coletado: cores.suave };
 
+const num = (x: number, d: number) => x.toFixed(d).replace('.', ',');
+const UNID: Record<string, (x: number) => string> = {
+  duracao: (x) => `${num(x, 1)} s`, vel_media: (x) => `${num(x, 0)} px/s`, cv_vel: (x) => num(x, 2),
+  rms_radial: (x) => `${num(x, 1)} px`, pot_tremor: (x) => `${num(100 * x, 1)}%`,
+};
+
+/** Exploratory spiral score (D22): "escore", never "probabilidade" or "risco"; bars are log-odds contributions. */
+function EscoreEspiralBloco({ e }: { e: EscoreExibido }) {
+  if (!e.calculado) {
+    return <Texto>Escore exploratório da espiral: não calculado ({e.motivo}).</Texto>;
+  }
+  const maxAbs = Math.max(0.5, ...e.contribuicoes.map((c) => Math.abs(c.valor)));
+  return (
+    <View style={{ gap: 6 }} accessibilityLabel={`escore exploratório da espiral ${Math.round(e.escore)} de 100`}>
+      <Text style={{ fontSize: 18, fontWeight: '700', color: cores.texto }}>
+        Escore exploratório da espiral: {Math.round(e.escore)}/100
+      </Text>
+      {e.alertasForaFaixa.map((a) => (
+        <Texto key={a} suave>⚠ Medida fora da faixa da base (percentis 1–99): {a}</Texto>
+      ))}
+      <Texto suave>Contribuição de cada medida (log-odds; à direita aumenta o escore):</Texto>
+      {e.contribuicoes.map((c) => (
+        <View key={c.rotulo} style={{ gap: 2 }}>
+          <Text style={{ fontSize: 14, color: cores.texto }}>
+            {c.rotulo}: {c.medidas.map((k, i) => UNID[k](c.medido[i])).join(' · ')} ({c.valor >= 0 ? '+' : '−'}{num(Math.abs(c.valor), 2)})
+          </Text>
+          <View style={{ flexDirection: 'row', height: 10 }} accessibilityElementsHidden>
+            <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'flex-end' }}>
+              {c.valor < 0 && <View style={{ width: `${(100 * Math.abs(c.valor)) / maxAbs}%`, backgroundColor: cores.suave, borderRadius: 3 }} />}
+            </View>
+            <View style={{ width: 1, backgroundColor: cores.borda }} />
+            <View style={{ flex: 1 }}>
+              {c.valor > 0 && <View style={{ width: `${(100 * c.valor) / maxAbs}%`, backgroundColor: cores.primaria, borderRadius: 3 }} />}
+            </View>
+          </View>
+        </View>
+      ))}
+      <Texto suave>{TEXTO_ESCORE_ESPIRAL}</Texto>
+    </View>
+  );
+}
+
 function SeloTag({ selo }: { selo: Selo }) {
   return (
     <Text style={{ alignSelf: 'flex-start', fontSize: 13, fontWeight: '700', color: '#FFFFFF', backgroundColor: COR_SELO[selo],
@@ -116,6 +159,7 @@ function ResumoTela({ resumo: r, idade, sexo, data, onOutro, onVoltar, onSobre }
           <Texto suave>{m.detalhe}</Texto>
           {m.id === 'espiral' && r.espiral && <>
             {r.espiral.avisos.map((a) => <Texto key={a} suave>⚠ {a}</Texto>)}
+            {r.espiral.escore && <EscoreEspiralBloco e={r.espiral.escore} />}
           </>}
         </Caixa>
       ))}

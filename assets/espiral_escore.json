@@ -1,0 +1,86 @@
+{
+ "versao": 1,
+ "exibir_escore": true,
+ "descricao": "Escore exploratório da espiral (E7, Zhu 2025), 58 pessoas, só mão direita; D22. Não entra na recomendação.",
+ "features": [
+  "duracao",
+  "vel_media",
+  "cv_vel",
+  "rms_radial",
+  "pot_tremor"
+ ],
+ "C": 1.0,
+ "C_escolhidos_nos_folds": {
+  "1": 15
+ },
+ "median": [
+  6.178,
+  676.6261716595616,
+  0.4019940385425787,
+  17.11241444207848,
+  0.00526572247718877
+ ],
+ "mean": [
+  6.677362068965516,
+  702.1454881088425,
+  0.42904107955224335,
+  18.84438392370729,
+  0.016038583586580866
+ ],
+ "std": [
+  2.693581948583271,
+  258.71657440015656,
+  0.1456480762187475,
+  8.14134826505173,
+  0.058558205155663665
+ ],
+ "coef": [
+  -0.023344584747609313,
+  -0.1748798743621257,
+  2.075991531936546,
+  0.773783786773338,
+  0.6836132155413391
+ ],
+ "intercept": 0.2648027018896757,
+ "prevalencia_base": 0.4827586206896552,
+ "n": 58,
+ "n_pd": 28,
+ "intercept_prev50": 0.333795573376627,
+ "p01": [
+  2.8662799999999997,
+  274.63007746190107,
+  0.21417638915520995,
+  9.473770229132262,
+  0.0008746102332395639
+ ],
+ "p99": [
+  15.3039,
+  1296.5629120587505,
+  0.8337841510423781,
+  46.618154970644476,
+  0.21655319469677092
+ ],
+ "rotulos": {
+  "duracao": "duração (s)",
+  "vel_media": "velocidade média (px/s)",
+  "cv_vel": "CV da velocidade",
+  "rms_radial": "desvio radial (px)",
+  "pot_tremor": "potência 4–7 Hz"
+ },
+ "par_conjunto": {
+  "medidas": [
+   "duracao",
+   "vel_media"
+  ],
+  "rotulo": "tempo e velocidade",
+  "rho_spearman": -0.9856039865883294
+ },
+ "hash_dados": {
+  "variaveis_csv_sha256": "b758deb7e37d3396abc926387c953352d97ce345190537b3f91c9027ff583a5c",
+  "S2_dados_zip": {
+   "S1_demografia.xlsx": "c539811c01d4c6824009d1b547655b63d2f9e0373a61fda1a2fc2026d50598ae",
+   "S2_dados.zip": "51c2d5c8fdb28d0e1085854aab492f3bafe0c2fc66b808d052ce32617672e906"
+  },
+  "fonte": "runs/p6_espiral/variaveis.csv (E7)"
+ }
+}

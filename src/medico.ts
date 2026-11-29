@@ -4,9 +4,10 @@
  * olfactory cascade; voice, spiral and complaints are complementary evidence. Nothing is stored.
  */
 import {
-  cascadeStep1, cascadeStep2, deQr, vozDeQr, naturalFrequency, predictSpiral, priorCorrection, type ConformalSet, type EspiralRegistro,
-  type Models, type SpiralFeatures,
+  cascadeStep1, cascadeStep2, deQr, vozDeQr, naturalFrequency, predictSpiral, priorCorrection, escoreEspiral, parseEscoreEspiral,
+  type ConformalSet, type EscoreEspiral, type EspiralEscoreParams, type EspiralRegistro, type Models, type SpiralFeatures,
 } from '../core';
+import escoreRaw from '../assets/espiral_escore.json';
 import { decisaoExclusoes, type QrPayload } from './flow';
 import { EXCLUSOES, QUEIXAS, RUIDO_ALERTA_DBFS, VOZ_REPETICOES } from './protocol';
 
@@ -68,13 +69,23 @@ export interface Resumo {
   queixas: string[];
   exclusoes: string[];
   /** Phase 1 spiral: exploratory P(PD) of the right hand (Zhu model, right hand only); never in the recommendation. */
-  espiral: { pD: number | null; piTrain: number; avisos: string[] } | null;
+  espiral: { pD: number | null; piTrain: number; avisos: string[]; escore: EscoreExibido | null } | null;
 }
+
+/** Exploratory spiral score (D22): shown, or "não calculado" with the reason. Never part of the recommendation. */
+export type EscoreExibido =
+  | ({ calculado: true; alertasForaFaixa: string[] } & EscoreEspiral)
+  | { calculado: false; motivo: string };
+
+export const ESCORE_ESPIRAL: EspiralEscoreParams = parseEscoreEspiral(escoreRaw);
+
+export const TEXTO_ESCORE_ESPIRAL = 'Modelo treinado em base pública chinesa com 58 pessoas (28 com DP, já diagnosticadas e medicadas; 7 em estágio inicial), '
+  + 'apenas mão direita, sem validação externa. Escala ajustada para prevalência de 50%. Não entra na recomendação.';
 
 const pct = (x: number) => `${(100 * x).toFixed(0)}%`;
 const br = (x: number, d: number) => x.toFixed(d).replace('.', ',');
 
-export function resumir(m: Models, q: QrPayload): Resumo {
+export function resumir(m: Models, q: QrPayload, esc: EspiralEscoreParams = ESCORE_ESPIRAL): Resumo {
   const alertas: string[] = [];
   let modelo: Resumo['modelo'] = null;
   let p: number | null = null;
@@ -138,7 +149,7 @@ export function resumir(m: Models, q: QrPayload): Resumo {
     : ' Exploratório: sem escore; não validado em dados pareados com o teste de olfato nem na população-alvo. Não entra na recomendação.';
   const avisoEspiral = m.fase1.dispensa_olfato ? ''
     : ' Exploratório: não entra na recomendação. Modelo de Zhu et al. 2025 (58 pessoas, PD em ON, H&Y 1–2,5), não validado na população-alvo.';
-  const { modulo: espiralMod, espiral } = moduloEspiral(m, q, avisoEspiral);
+  const { modulo: espiralMod, espiral } = moduloEspiral(m, q, avisoEspiral, esc);
   const modulos: Modulo[] = [
     olfato,
     espiralMod,
@@ -168,7 +179,7 @@ function descreverMao(r: EspiralRegistro): string {
     + (r.escala < 0.999 ? `, espiral em ${fmt(100 * r.escala, 0)}% do tamanho` : '');
 }
 
-function moduloEspiral(m: Models, q: QrPayload, fase1: string): { modulo: Modulo; espiral: Resumo['espiral'] } {
+function moduloEspiral(m: Models, q: QrPayload, fase1: string, esc: EspiralEscoreParams): { modulo: Modulo; espiral: Resumo['espiral'] } {
   const base = { id: 'espiral' as const, nome: 'Espiral (Fase 1)' };
   if (q.e === undefined) {
     return { modulo: { ...base, selo: 'nao_coletado', detalhe: `Não coletada nesta visita.${fase1}` }, espiral: null };
@@ -179,15 +190,27 @@ function moduloEspiral(m: Models, q: QrPayload, fase1: string): { modulo: Modulo
     `Mão direita: ${d ? descreverMao(d) : 'não foi possível'}.`,
     `Mão esquerda: ${e ? descreverMao(e) + ' (sem escore: o modelo foi treinado só com a mão direita)' : 'não foi possível'}.`,
   ];
-  const avisos = fase1.trim() === '' ? [] : [fase1.trim()];
+  // with the score block on screen, its fixed text already says that the module is exploratory and outside the recommendation
+  const avisos = fase1.trim() === '' || esc.exibir_escore ? [] : [fase1.trim()];
   if (q.h === 'E') avisos.push('A pessoa escreve com a mão esquerda; no estudo, todos desenharam com a mão direita dominante.');
   if (d && d.escala < 0.999) avisos.push('Tela menor que a do estudo: variáveis em unidades relativas ao modelo da espiral.');
   const pD = d ? predictSpiral(m, d as unknown as SpiralFeatures) : null;
   const selo: Selo = d && e ? 'completo' : d || e ? 'parcial' : 'nao_realizado';
   return {
     modulo: { ...base, selo, detalhe: linhas.join(' ') },
-    espiral: { pD, piTrain: m.modelos.espiral.pi_train, avisos },
+    espiral: { pD, piTrain: m.modelos.espiral.pi_train, avisos, escore: escoreDaEspiral(esc, d, e !== null) },
   };
+}
+
+function escoreDaEspiral(esc: EspiralEscoreParams, d: EspiralRegistro | null, temEsquerda: boolean): EscoreExibido | null {
+  if (!esc.exibir_escore) return null;
+  if (d === null) {
+    return { calculado: false, motivo: temEsquerda ? 'modelo treinado apenas com a mão direita'
+      : 'traçado da mão direita não realizado ou reprovado no controle de qualidade' };
+  }
+  const r = escoreEspiral(esc, d);
+  if (r === null) return { calculado: false, motivo: 'medida ausente' };
+  return { calculado: true, ...r, alertasForaFaixa: r.foraDaFaixa.map((k) => esc.rotulos[k] ?? k) };
 }
 
 function idx(xs: string[], x: string): number {

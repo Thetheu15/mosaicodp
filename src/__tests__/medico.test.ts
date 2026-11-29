@@ -7,7 +7,7 @@ import {
 import {
   decisaoExclusoes, decisaoLivreto1, decisaoLivretos234, lerQr, montarQr, novaVisita, type Decisao, type Visita,
 } from '../flow';
-import { formatarTempo, resumir, riscoNatural } from '../medico';
+import { ESCORE_ESPIRAL, TEXTO_ESCORE_ESPIRAL, formatarTempo, resumir, riscoNatural } from '../medico';
 import { PREVALENCIAS, PREVALENCIA_PADRAO } from '../protocol';
 
 const m = parseModels(JSON.parse(readFileSync(join(__dirname, '../../assets/models.json'), 'utf8')));
@@ -191,5 +191,74 @@ describe('voz no QR e no modo médico', () => {
     expect(r.modulos[2].selo).toBe('parcial');
     expect(r.modulos[2].detalhe).toMatch(/ruidoso/);
     expect(r.modulos[2].detalhe).toMatch(/taxa medida/);
+  });
+});
+
+describe('escore exploratório da espiral (D22)', () => {
+  const reg = (over: Record<string, number> = {}) => ({ duracao: 6.2, vel_media: 677, cv_vel: 0.4, rms_radial: 17.1, pot_tremor: 0.0053,
+    levantamentos: 0, escala: 1, ...over });
+  const voz = { reps: [0, 1, 2].map((i) => ({ f0: 120 + i, jitter: 0.005, shimmer: 0.04, hnr: 20, sonoro: 0.95 })), ruido_dbfs: -55,
+    fs: 44100, fs_medida: 44100 };
+
+  test('mão direita presente: escore 0–100, contribuições e texto fixo', () => {
+    const r = resumir(m, viaQr({ bk1: 2, exclusoes: [], espiral: { D: reg(), E: null } }).q);
+    const e = r.espiral!.escore!;
+    expect(e.calculado).toBe(true);
+    if (e.calculado) {
+      expect(e.escore).toBeGreaterThanOrEqual(0);
+      expect(e.escore).toBeLessThanOrEqual(100);
+      expect(e.contribuicoes).toHaveLength(4);
+      expect(e.alertasForaFaixa).toEqual([]);
+    }
+    expect(TEXTO_ESCORE_ESPIRAL).toMatch(/58 pessoas.*28 com DP.*7 em estágio inicial.*apenas mão direita.*prevalência de 50%.*Não entra na recomendação/);
+  });
+
+  test('só mão esquerda: "não calculado" com o motivo; nenhuma mão: reprovado', () => {
+    const esq = resumir(m, viaQr({ bk1: 2, exclusoes: [], espiral: { D: null, E: reg() } }).q).espiral!.escore!;
+    expect(esq).toEqual({ calculado: false, motivo: 'modelo treinado apenas com a mão direita' });
+    const nada = resumir(m, viaQr({ bk1: 2, exclusoes: [], espiral: { D: null, E: null } }).q).espiral!.escore!;
+    expect(nada.calculado).toBe(false);
+  });
+
+  test('medida fora dos percentis 1–99: alerta com o nome da medida', () => {
+    const e = resumir(m, viaQr({ bk1: 2, exclusoes: [], espiral: { D: reg({ rms_radial: 120 }), E: null } }).q).espiral!.escore!;
+    expect(e.calculado && e.alertasForaFaixa).toEqual(['desvio radial (px)']);
+  });
+
+  test('flag própria desligada: nenhum escore e o aviso antigo volta', () => {
+    const off = { ...ESCORE_ESPIRAL, exibir_escore: false };
+    const r = resumir(m, viaQr({ bk1: 2, exclusoes: [], espiral: { D: reg(), E: null } }).q, off);
+    expect(r.espiral!.escore).toBeNull();
+    expect(r.espiral!.avisos.join()).toMatch(/Exploratório/);
+  });
+
+  test('QR carrega as 5 medidas, nunca o escore; QR antigo (sem escore) continua válido', () => {
+    const { v } = viaQr({ bk1: 2, exclusoes: [], espiral: { D: reg(), E: null } });
+    const txt = montarQr(v, MC);
+    expect(txt).not.toMatch(/escore/i);
+    expect(lerQr(txt).e!.D).toHaveLength(7);
+  });
+
+  test('a recomendação é idêntica com e sem os módulos (voz, espiral e ambos), em todos os casos', () => {
+    const casos: Partial<Visita>[] = [
+      ...[...Array(11).keys()].map((b) => ({ bk1: b, exclusoes: [] as string[], ...(b >= 6 && b <= 8 ? { bk234: [7, 8, 8] as [number, number, number] } : {}) })),
+      { bk1: 7, bk234: [7, 8, 8], exclusoes: [] }, { bk1: 7, bk234: [2, 2, 2], exclusoes: [] },
+      { exclusoes: ['cirurgia'] }, { exclusoes: ['nunca'] }, { bk1: 3, exclusoes: [], mao: 'E' },
+    ];
+    let n = 0;
+    for (const c of casos) {
+      const base = viaQr(c).q;
+      const ref = resumir(m, base);
+      for (const extra of [{ e: { D: reg(), E: reg() } }, { e: { D: null, E: reg() } }, { vz: voz }, { e: { D: reg({ rms_radial: 200 }), E: null }, vz: voz }]) {
+        const q2 = { ...viaQr({ ...c, espiral: (extra as { e?: never }).e, voz: (extra as { vz?: never }).vz }).q };
+        const r2 = resumir(m, q2);
+        expect(r2.recomendacao).toBe(ref.recomendacao);
+        expect(r2.motivo).toBe(ref.motivo);
+        expect(r2.modelo).toBe(ref.modelo);
+        expect(r2.p).toBe(ref.p);
+        n++;
+      }
+    }
+    expect(n).toBeGreaterThanOrEqual(60);
   });
 });
