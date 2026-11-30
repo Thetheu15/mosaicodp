@@ -47,6 +47,18 @@ export const CONSENTIMENTO = [
 
 export const AVISO = 'Protótipo de pesquisa — não é dispositivo médico';
 
+/** Start-screen subtitle. */
+export const SUBTITULO_INICIO = 'Apoio à triagem na atenção primária';
+
+/** Safety text shown (agent and doctor) whenever the output is "Reavaliar em 12 meses". Display only: never changes the decision. */
+export const AVISO_REAVALIAR = 'Um teste de olfato normal não exclui a doença de Parkinson. Queixas motoras (tremor, lentidão, rigidez) '
+  + 'devem ser avaliadas pelo médico, independentemente deste resultado.';
+
+/** Safety texts for one output (empty unless "reavaliar"). */
+export function avisosDaSaida(d: string | null | undefined): string[] {
+  return d === 'reavaliar' ? [AVISO_REAVALIAR] : [];
+}
+
 /**
  * Doctor mode: assumed prevalence of PD among the screened people (>= 60 years with >= 1 complaint), used only to
  * convert P(PD) into natural frequencies. PROVISIONAL (not in the preregistration); the doctor picks one.

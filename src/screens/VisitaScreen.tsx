@@ -11,7 +11,7 @@ import {
   decisaoExclusoes, decisaoLivreto1, decisaoLivretos234, DECISAO_TEXTO, elegivel, idadeValida, montarQr, retomar, somarTempo,
   type Etapa, type Visita,
 } from '../flow';
-import { CONSENTIMENTO, EXCLUSOES, IDADE_MINIMA, QUEIXAS } from '../protocol';
+import { avisosDaSaida, CONSENTIMENTO, EXCLUSOES, IDADE_MINIMA, QUEIXAS } from '../protocol';
 import { apagarVisita, salvarVisita } from '../storage';
 import { Botao, Caixa, cores, Opcao, Placar, s, Tela, Texto } from '../ui';
 import { EspiralScreen } from './EspiralScreen';
@@ -239,6 +239,7 @@ function Resultado({ v, modelos, onApagar, onLista }: {
           accessibilityRole="header">{DECISAO_TEXTO[d]}</Text>
         <Texto suave>{d === 'encaminhar' ? 'Levar este QR à consulta na UBS.' : 'Nova visita de triagem em 12 meses, ou antes se surgir queixa nova.'}</Texto>
       </View>
+      {avisosDaSaida(d).map((a) => <Caixa key={a} tom="aviso"><Texto>{a}</Texto></Caixa>)}
       <View style={{ alignItems: 'center', padding: 16, backgroundColor: '#FFFFFF', borderRadius: 12 }}>
         <QRCode value={qr} size={260} ecl="M" />
       </View>

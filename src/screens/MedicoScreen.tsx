@@ -12,6 +12,7 @@ import { TEXTO_ESCORE_ESPIRAL, type EscoreExibido } from '../medico';
 import {
   formatarTempo, RECOMENDACAO_TEXTO, resumir, SELO_TEXTO, TAREFA_TEXTO, type Resumo, type Selo,
 } from '../medico';
+import { avisosDaSaida } from '../protocol';
 import { Botao, Caixa, cores, s, Tela, Texto } from '../ui';
 
 export function MedicoScreen({ modelos, onVoltar, onSobre }: { modelos: Models; onVoltar: () => void; onSobre: () => void }) {
@@ -151,6 +152,7 @@ function ResumoTela({ resumo: r, idade, sexo, data, onOutro, onVoltar, onSobre }
         {r.motivo !== '' && <Texto suave>{r.motivo}</Texto>}
         <Texto suave>Recomendação baseada apenas na cascata olfatória; voz, espiral e queixas são evidências complementares.</Texto>
       </Caixa>
+      {avisosDaSaida(r.recomendacao).map((a) => <Caixa key={a} tom="aviso"><Texto>{a}</Texto></Caixa>)}
 
       <Titulo>Módulos</Titulo>
       {r.modulos.map((m) => (
