@@ -5,7 +5,7 @@ export function InicioScreen({ onAgente, onMedico, onSobre }: {
   onAgente: () => void; onMedico: () => void; onSobre: () => void;
 }) {
   return (
-    <Tela titulo="Triagem PD" rodape={<Botao texto="Sobre os modelos" tipo="secundario" onPress={onSobre} />}>
+    <Tela titulo="MosaicoDP" rodape={<Botao texto="Sobre os modelos" tipo="secundario" onPress={onSobre} />}>
       <Caixa>
         <Texto>Agente comunitário de saúde: visitas, teste de cheiro e QR para o médico.</Texto>
         <Botao texto="Modo agente" onPress={onAgente} />

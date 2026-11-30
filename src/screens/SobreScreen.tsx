@@ -22,7 +22,7 @@ export function SobreScreen({ modelos: m, onVoltar }: { modelos: Models; onVolta
       </Caixa>
       <Caixa>
         <Texto>Versão dos modelos: {pv.commit ?? '?'} (gerado em {String((m as unknown as { gerado_em?: string }).gerado_em ?? '?').slice(0, 10)})</Texto>
-        {Object.entries(pv.tags ?? {}).map(([k, v]) => <Texto key={k} suave>Pré-registro {k}: {v}</Texto>)}
+        {Object.entries(pv.tags ?? {}).map(([k, v]) => <Texto key={k} suave>Pré-registro {k === 'fase1' ? 'etapa de coleta' : k}: {v}</Texto>)}
       </Caixa>
       {Object.entries(pv.auc_validada ?? {}).map(([k, a]) => (
         <Caixa key={k}>
@@ -38,7 +38,7 @@ export function SobreScreen({ modelos: m, onVoltar }: { modelos: Models; onVolta
         <Texto>Cascata olfatória</Texto>
         <Texto suave>Livreto 1 → conjunto conformal Mondrian (α = {String(m.conformal.alpha).replace('.', ',')}): {'{PD}'} encaminha,
           {' {HC}'} reavalia em 12 meses, {'{PD, HC}'} pede os livretos 2–4 e decide pelo B4 ≥ {f3(m.modelos.b4.youden_threshold)}.</Texto>
-        <Texto suave>Fase 1 (espiral, voz): {m.fase1.motivo}.</Texto>
+        <Texto suave>Etapa de coleta (espiral, voz): {m.fase1.motivo.replace('a Fase 1', 'a etapa de coleta')}.</Texto>
       </Caixa>
       <Caixa>
         <Texto>Amostras</Texto>

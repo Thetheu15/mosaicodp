@@ -71,7 +71,7 @@ for (const [nome, txt] of Object.entries(CASOS)) {
   await cmd('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8 });
   await digitar('texto do QR', txt);
   await click('Ler texto');
-  await evalJs(`(() => { const t=[...document.querySelectorAll('div')].find(d=>d.innerText && d.innerText.startsWith('Espiral (Fase 1)')); if (t) t.scrollIntoView({block:'start'}); })()`);
+  await evalJs(`(() => { const t=[...document.querySelectorAll('div')].find(d=>d.innerText && d.innerText.startsWith('Espiral (etapa de coleta)')); if (t) t.scrollIntoView({block:'start'}); })()`);
   await shot(nome);
   if (nome === 'voz_espiral_olfato') {
     await evalJs(`(() => { const e=[...document.querySelectorAll('div')].find(d=>d.scrollHeight>d.clientHeight+20 && getComputedStyle(d).overflowY!=='visible'); if (e) e.scrollTop=0; })()`);

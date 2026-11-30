@@ -81,7 +81,7 @@ for (const [nome, txt] of Object.entries(CASOS)) {
   await click('Ler texto');
   await shot(nome);
   if (nome === 'com_espiral') {
-    await evalJs(`(() => { const e=[...document.querySelectorAll('div')].find(d=>d.scrollHeight>d.clientHeight+20 && getComputedStyle(d).overflowY!=='visible'); const t=[...document.querySelectorAll('div')].find(d=>d.innerText && d.innerText.startsWith('Espiral (Fase 1)')); if (t) t.scrollIntoView({block:'start'}); })()`);
+    await evalJs(`(() => { const e=[...document.querySelectorAll('div')].find(d=>d.scrollHeight>d.clientHeight+20 && getComputedStyle(d).overflowY!=='visible'); const t=[...document.querySelectorAll('div')].find(d=>d.innerText && d.innerText.startsWith('Espiral (etapa de coleta)')); if (t) t.scrollIntoView({block:'start'}); })()`);
     await shot(nome + '_modulo');
   }
   if (nome === 'livreto1_encaminhar') {

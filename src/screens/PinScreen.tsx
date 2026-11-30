@@ -17,7 +17,7 @@ export function PinScreen({ onOk, onVoltar }: { onOk: () => void; onVoltar: () =
     lerPin().then(setSalvo).catch(() => setSalvo(null));
   }, []);
 
-  if (salvo === undefined) return <Tela titulo="Triagem PD"><Texto suave>Carregando…</Texto></Tela>;
+  if (salvo === undefined) return <Tela titulo="MosaicoDP"><Texto suave>Carregando…</Texto></Tela>;
 
   const criando = salvo === null;
   const confirmar = async () => {
@@ -51,7 +51,7 @@ export function PinScreen({ onOk, onVoltar }: { onOk: () => void; onVoltar: () =
   };
 
   return (
-    <Tela titulo="Triagem PD — agente" rodape={<>
+    <Tela titulo="MosaicoDP — agente" rodape={<>
       <Botao texto={criando && primeiro === null ? 'Continuar' : 'Entrar'} onPress={confirmar} />
       <Botao texto="Voltar" tipo="secundario" onPress={onVoltar} /></>}>
       <Texto>

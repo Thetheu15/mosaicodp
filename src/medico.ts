@@ -180,7 +180,7 @@ function descreverMao(r: EspiralRegistro): string {
 }
 
 function moduloEspiral(m: Models, q: QrPayload, fase1: string, esc: EspiralEscoreParams): { modulo: Modulo; espiral: Resumo['espiral'] } {
-  const base = { id: 'espiral' as const, nome: 'Espiral (Fase 1)' };
+  const base = { id: 'espiral' as const, nome: 'Espiral (etapa de coleta)' };
   if (q.e === undefined) {
     return { modulo: { ...base, selo: 'nao_coletado', detalhe: `Não coletada nesta visita.${fase1}` }, espiral: null };
   }
@@ -235,7 +235,7 @@ export function formatarTempo(seg: number): string {
 }
 
 function moduloVoz(q: QrPayload, fase1: string): Modulo {
-  const base = { id: 'voz' as const, nome: 'Voz (Fase 1)' };
+  const base = { id: 'voz' as const, nome: 'Voz (etapa de coleta)' };
   if (q.vz === undefined) return { ...base, selo: 'nao_coletado', detalhe: `Não coletada nesta visita.${fase1}` };
   if (q.vz === null) return { ...base, selo: 'nao_realizado', detalhe: `Não foi possível gravar.${fase1}` };
   const v = vozDeQr(q.vz);

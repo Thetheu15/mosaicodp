@@ -242,7 +242,7 @@ function Resultado({ v, modelos, onApagar, onLista }: {
       <View style={{ alignItems: 'center', padding: 16, backgroundColor: '#FFFFFF', borderRadius: 12 }}>
         <QRCode value={qr} size={260} ecl="M" />
       </View>
-      <Texto suave>O QR não tem nome nem código da visita. Ele só pode ser lido pelo modo médico do app.</Texto>
+      <Texto suave>O QR não tem nome nem código da visita.</Texto>
     </Tela>
   );
 }
